@@ -396,9 +396,12 @@
                                                 <h3 id="manifestations-heading" class="text-base font-semibold leading-6 dark:text-white">
                                                     {{ $t("manifestations") }}
                                                 </h3>
-                                                <p class="mt-1 text-sm text-base-content/70">
-                                                    {{ $t('tooltip.manifestation') }}
-                                                </p>
+                                                <!-- Keeps search engines from using this general definition as a work's snippet. -->
+                                                <div data-nosnippet>
+                                                    <p class="mt-1 text-sm text-base-content/70">
+                                                        {{ $t('tooltip.manifestation') }}
+                                                    </p>
+                                                </div>
                                             </div>
                                         </header>
 
