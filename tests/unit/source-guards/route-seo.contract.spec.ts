@@ -115,6 +115,13 @@ describe('Route and SEO contract guards', () => {
     expect(filmrelSource).not.toContain('class="card collapse lg:max-w-4/5 mx-auto mt-4"');
   });
 
+  test('keeps the general manifestation definition out of work page snippets', () => {
+    const workViewSource = readFileSync(resolve(process.cwd(), 'components/views/WorkViewCompAVefi.vue'), 'utf8');
+
+    // Google supports data-nosnippet only on div, span and section elements.
+    expect(workViewSource).toMatch(/<div data-nosnippet>\s*<p [^>]*>\s*\{\{ \$t\('tooltip\.manifestation'\) \}\}\s*<\/p>\s*<\/div>/);
+  });
+
   test('BB-FILMREL-SEO-001 keeps /filmrel pages out of indexing and schema output', () => {
     expect(nuxtConfigSource).toContain("'/filmrel/**': { ssr: true, prerender: false, headers: { 'X-Robots-Tag': 'noindex, follow, noarchive' } }");
     expect(nuxtConfigSource).toContain("'/filmrel/**'");

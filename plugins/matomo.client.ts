@@ -1,8 +1,8 @@
 // plugins/matomo.client.ts
 import { defineNuxtPlugin, useRuntimeConfig, useRouter } from '#app';
 import { watch } from 'vue';
-import type { Plugin } from 'vue';
 import { useMatomoTracking } from '~/composables/useMatomoTracking';
+import { resolveVueMatomoPlugin } from '~/utils/vueMatomoPlugin';
 
 export default defineNuxtPlugin((nuxtApp) => {
   const config = useRuntimeConfig();
@@ -18,9 +18,14 @@ export default defineNuxtPlugin((nuxtApp) => {
     if (isMatomoBooted) return;
     if (!matomoUrl || !siteId) return;
 
-    const { default: VueMatomo } = await import('vue-matomo');
+    const { default: vueMatomoDefault } = await import('vue-matomo');
+    const VueMatomo = resolveVueMatomoPlugin(vueMatomoDefault);
+    if (!VueMatomo) {
+      console.error('[matomo] vue-matomo did not provide an install function; analytics stays off.');
+      return;
+    }
 
-    nuxtApp.vueApp.use(VueMatomo as Plugin, {
+    nuxtApp.vueApp.use(VueMatomo, {
       host: matomoUrl,
       siteId,
       router,

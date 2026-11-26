@@ -329,7 +329,7 @@ const deBase = {
       'siteName': 'AVefi – Infrastruktur für audiovisuelle Forschung',
       'title': 'AVefi – Filmdatenbank und Filmrecherche über Archive hinweg',
       'ogTitle': 'AVefi – AVefi – Filmwerke archivübergreifend finden',
-      'description': 'AVefi ermöglicht die Recherche von Filmwerken, Manifestationen und Exemplaren in mehreren Filmarchiven. Normdaten-Verknüpfungen, Persistent Identifiers und strukturierte Metadaten unterstützen Forschung, Archivarbeit und digitale Filmwissenschaft.',
+      'description': 'AVefi ermöglicht die Recherche von Filmwerken, Manifestationen und Exemplaren in mehreren Filmarchiven – für Forschung und Archivarbeit.',
       'ogDescription': 'Entdecken Sie Filmwerke über Archive hinweg. AVefi verknüpft Metadaten, Normdaten und Persistent Identifiers, sodass Filmbestände gezielt durchsucht, verfeinert und für Forschung und Archivpraxis genutzt werden können.',
       'vocab': {
         'ogTitle': 'AVefi Vokabular – Wichtige Begriffe entdecken',
