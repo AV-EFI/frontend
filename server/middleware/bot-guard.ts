@@ -120,6 +120,24 @@ function isNeverIndexButFetchablePath(path: string): boolean {
   return isPublicRuntimeOrApiPath(path);
 }
 
+/**
+ * X-Robots-Tag for paths that must stay out of search indexes, also for allowlisted bots.
+ * The query string is ignored. Returns undefined for indexable paths.
+ */
+function noIndexPolicy(path: string): string | undefined {
+  const pathname = path.split('?')[0] ?? '';
+
+  if (/^\/filmrel(\/|$)/.test(pathname)) {
+    return 'noindex, follow, noarchive';
+  }
+
+  if (isSensitivePagePath(pathname) || /^\/(api|rest)\//.test(pathname)) {
+    return 'noindex, nofollow, noarchive';
+  }
+
+  return undefined;
+}
+
 export default defineEventHandler((event) => {
   const cfg = useRuntimeConfig().public;
 
@@ -157,10 +175,11 @@ export default defineEventHandler((event) => {
   const isBotRequest = isBotUa(ua);
 
   // ----------------------------
-  // Sensitive public page routes
+  // Paths that are never indexed: private pages, /filmrel and APIs
   // ----------------------------
-  if (isSensitivePagePath(path)) {
-    setResponseHeader(event, 'X-Robots-Tag', 'noindex, nofollow, noarchive');
+  const noIndex = noIndexPolicy(path);
+  if (noIndex) {
+    setResponseHeader(event, 'X-Robots-Tag', noIndex);
   }
 
   // ----------------------------
@@ -202,7 +221,7 @@ export default defineEventHandler((event) => {
         throw createError({ statusCode: 403, statusMessage: 'Forbidden' });
       }
 
-      if (!isSensitivePagePath(path)) {
+      if (!noIndex) {
         setResponseHeader(event, 'X-Robots-Tag', 'index, follow, max-image-preview:large');
       }
     }

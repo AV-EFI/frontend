@@ -11,7 +11,6 @@ export default defineEventHandler((event) => {
       'Disallow: /login',
       'Disallow: /logout',
       'Disallow: /signout',
-      'Disallow: /filmrel/',
       'Disallow: /normdata',
       'Disallow: /explorer-poc',
       '',
