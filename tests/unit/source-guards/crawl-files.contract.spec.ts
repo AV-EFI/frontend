@@ -23,6 +23,11 @@ describe('Public crawl files', () => {
     expect(robotsRouteSource).not.toContain('Disallow: /_nuxt');
   });
 
+  test('leaves /filmrel crawlable so crawlers can read its noindex', () => {
+    expect(robotsRouteSource).not.toContain('Disallow: /filmrel');
+    expect(nuxtConfigSource).toContain("'X-Robots-Tag': 'noindex, follow, noarchive'");
+  });
+
   test('advertises an OpenSearch description that targets the public search page', () => {
     expect(nuxtConfigSource).toContain("{ rel: 'search', type: 'application/opensearchdescription+xml', title: 'AVefi', href: '/opensearch.xml' }");
     expect(openSearchRouteSource).toContain('template="${siteUrl}/search?query={searchTerms}"');

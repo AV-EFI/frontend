@@ -354,7 +354,7 @@ const avefiBase = {
       'siteName': 'AVefi – Infrastructure for Audiovisual Research',
       'title': 'AVefi – Film database and cross-archive film discovery',
       'ogTitle': 'AVefi – Discover film works across archives',
-      'description': 'AVefi enables the discovery of film works, manifestations, and items across multiple film archives. Authority data links, persistent identifiers, and structured metadata support research, archival practice, and digital film studies.',
+      'description': 'AVefi enables the discovery of film works, manifestations, and items across multiple film archives, for research and archival practice.',
       'ogDescription': 'Discover film works across archives. AVefi connects film metadata, authority data, and persistent identifiers to enable precise search, filtering, and reuse of audiovisual collections for research and archival practice.',
       'vocab': {
         'ogTitle': 'AVefi Vocabulary – Discover key film terms',
