@@ -25,8 +25,7 @@ useSchemaOrg([
         alternateName: ['AV efi', 'AV-efi', 'AVEFI', 'av efi'],
         url: siteUrl.value,
         logo: { '@id': schemaId('logo') },
-        description:
-            'AVefi enables the discovery of film works, manifestations, and items across multiple film archives with linked authority data, persistent identifiers, and structured metadata for research and archival practice.',
+        description: $t('home.seo.description'),
         foundingDate: '2023-11-01',
         sameAs: [
             'https://github.com/AV-EFI',
