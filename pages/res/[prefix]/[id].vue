@@ -413,13 +413,8 @@ const schemaSameAs = computed(() => {
 
 /** ---------------------------
  * Schema.org graph:
- * DataCatalog -> Dataset -> Movie (+ WebPage)
- * with SearchAction for /search
- * -------------------------- */
-/** ---------------------------
- * Schema.org graph:
- * WebPage + DataCatalog + Dataset + Movie + Breadcrumb
- * (Dataset texts via i18n, no unresolved keys)
+ * WebPage + DataCatalog + Movie + Breadcrumb
+ * The Dataset node of the whole catalogue comes from app.vue and is only referenced here.
  * -------------------------- */
 import { useSchemaOrg, defineBreadcrumb } from '#imports';
 
@@ -429,10 +424,6 @@ const identityId = computed(() => `${siteUrl.value}/#organization`);
 const catalogId = computed(() => `${siteUrl.value}/#catalog`);
 const datasetId = computed(() => `${siteUrl.value}/#dataset`);
 const webpageId = computed(() => `${canonical.value}#webpage`);
-
-// ✅ i18n-backed dataset texts (no raw keys in JSON-LD)
-const datasetName = computed(() => t('home.seo.datasetTitle'));
-const datasetDescription = computed(() => t('home.seo.datasetDescription'));
 
 useSchemaOrg(computed(() => {
     const graph: Record<string, unknown>[] = [];
@@ -485,45 +476,6 @@ useSchemaOrg(computed(() => {
         },
     });
 
-    // --- Dataset (Dataset Search signal) ---
-    graph.push({
-        '@id': datasetId.value,
-        '@type': 'Dataset',
-        name: datasetName.value,
-        description: datasetDescription.value,
-        url: siteUrl.value,
-        inLanguage: ['de-DE', 'en-US'],
-        isAccessibleForFree: true,
-        includedInDataCatalog: { '@id': catalogId.value },
-
-        publisher: orgRef,
-        creator: orgRef,
-        license: 'https://creativecommons.org/publicdomain/zero/1.0/',
-
-        keywords: uniqStrings([
-            'AVefi',
-            'film metadata',
-            'audiovisual archives',
-            'persistent identifiers',
-            'linked open data',
-            ...schemaKeywords.value,
-        ]),
-        sameAs: uniqStrings([
-            'https://github.com/AV-EFI',
-            'https://www.zotero.org/groups/5125890/avefi',
-        ]),
-        potentialAction: {
-            '@type': 'SearchAction',
-            target: [
-                {
-                    '@type': 'EntryPoint',
-                    urlTemplate: `${siteUrl.value}/search?query={search_term_string}`,
-                },
-            ],
-            'query-input': 'required name=search_term_string',
-        },
-    });
-
     // --- Movie (this record) ---
     const handle = normalizeText(record.value?.handle) || `${prefix.value}/${id.value}`;
 
@@ -533,7 +485,6 @@ useSchemaOrg(computed(() => {
         url: canonical.value,
         name: primaryTitle.value || title.value,
         description: description.value,
-        inLanguage: ['de-DE', 'en-US'],
         mainEntityOfPage: { '@id': webpageId.value },
         identifier: [
             {
@@ -543,7 +494,6 @@ useSchemaOrg(computed(() => {
             },
         ],
         isPartOf: { '@id': datasetId.value },
-        includedInDataCatalog: { '@id': catalogId.value },
         provider: orgRef,
         keywords: schemaKeywords.value.length ? schemaKeywords.value : undefined,
         sameAs: schemaSameAs.value.length ? schemaSameAs.value : undefined,

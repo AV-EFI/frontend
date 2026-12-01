@@ -87,6 +87,21 @@ describe('Route and SEO contract guards', () => {
     expect(detailSource).toContain('setResponseStatus(requestEvent, 404)');
   });
 
+  test('BB-DETAIL-007 describes only the record in the detail page JSON-LD', () => {
+    const movieNode = detailSource.slice(
+      detailSource.indexOf("'@type': 'Movie'"),
+      detailSource.indexOf('defineBreadcrumb({')
+    );
+
+    // inLanguage on a Movie states the film's language; includedInDataCatalog is a Dataset property.
+    expect(movieNode).toContain("isPartOf: { '@id': datasetId.value }");
+    expect(movieNode).not.toContain('inLanguage');
+    expect(movieNode).not.toContain('includedInDataCatalog');
+    // app.vue owns the catalogue-wide Dataset node, so no record can change it.
+    expect(detailSource).not.toContain("'@type': 'Dataset'");
+    expect(appSource).toContain("'@type': 'Dataset'");
+  });
+
   test('BB-DETAIL-002 keeps resource-type branching for detail rendering', () => {
     expect(detailSource).toContain('resourceType');
     expect(detailSource).toContain("resourceType = 'manifestationOrItem'");
