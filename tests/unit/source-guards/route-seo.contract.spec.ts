@@ -104,6 +104,21 @@ describe('Route and SEO contract guards', () => {
     }
   });
 
+  test('BB-DETAIL-008 links the film to other sources in sameAs, not to its own AVefi address', () => {
+    const sameAs = detailSource.slice(
+      detailSource.indexOf('const schemaSameAs'),
+      detailSource.indexOf('* SEO meta + canonical link')
+    );
+
+    expect(sameAs).toContain("reference?.category === 'avefi:FilmportalResource'");
+    expect(sameAs).toContain('`https://www.filmportal.de/film/${reference.id}`');
+    expect(sameAs).not.toContain('record.value?.url');
+  });
+
+  test('BB-APP-004 describes the organization in the page language', () => {
+    expect(appSource).toContain("description: $t('home.seo.description'),");
+  });
+
   test('BB-DETAIL-002 keeps resource-type branching for detail rendering', () => {
     expect(detailSource).toContain('resourceType');
     expect(detailSource).toContain("resourceType = 'manifestationOrItem'");
