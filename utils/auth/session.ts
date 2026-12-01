@@ -6,15 +6,13 @@ export function isAuthenticatedSession(session: Partial<SessionInfo> | null | un
 }
 
 /**
- * Maps a backend response (or a locally persisted session) to local state; `null` means logged out.
+ * Maps a backend response to local state; `null` means logged out.
  *
  * The remaining lifetime is `expires_at - server_time` on the server clock, re-anchored to the
- * local clock, so a skewed client clock cannot expire the session early or late. A persisted
- * session already carries its anchored deadline; re-deriving it from the stale `server_time`
- * would silently extend the session on every restore.
+ * local clock, so a skewed client clock cannot expire the session early or late.
  */
 export function normalizeSession(
-  raw: (Partial<SessionInfo> & { expiresAtLocal?: number | null }) | null | undefined,
+  raw: Partial<SessionInfo> | null | undefined,
   nowSeconds: number,
 ): AuthSession | null {
   if (!raw || !isAuthenticatedSession(raw)) {
@@ -22,8 +20,9 @@ export function normalizeSession(
   }
 
   const hasServerDeadline = typeof raw.expires_at === 'number' && typeof raw.server_time === 'number';
-  const expiresAtLocal = raw.expiresAtLocal
-    ?? (hasServerDeadline ? nowSeconds + (raw.expires_at as number) - (raw.server_time as number) : null);
+  const expiresAtLocal = hasServerDeadline
+    ? nowSeconds + (raw.expires_at as number) - (raw.server_time as number)
+    : null;
 
   return {
     ...(raw as SessionInfo),
