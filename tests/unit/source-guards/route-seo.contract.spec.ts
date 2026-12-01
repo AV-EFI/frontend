@@ -97,9 +97,11 @@ describe('Route and SEO contract guards', () => {
     expect(movieNode).toContain("isPartOf: { '@id': datasetId.value }");
     expect(movieNode).not.toContain('inLanguage');
     expect(movieNode).not.toContain('includedInDataCatalog');
-    // app.vue owns the catalogue-wide Dataset node, so no record can change it.
-    expect(detailSource).not.toContain("'@type': 'Dataset'");
-    expect(appSource).toContain("'@type': 'Dataset'");
+    // app.vue owns the catalogue-wide nodes, so no record can change or duplicate them.
+    for (const type of ['DataCatalog', 'Dataset']) {
+      expect(detailSource).not.toContain(`'@type': '${type}'`);
+      expect(appSource).toContain(`'@type': '${type}'`);
+    }
   });
 
   test('BB-DETAIL-002 keeps resource-type branching for detail rendering', () => {

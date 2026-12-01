@@ -413,15 +413,14 @@ const schemaSameAs = computed(() => {
 
 /** ---------------------------
  * Schema.org graph:
- * WebPage + DataCatalog + Movie + Breadcrumb
- * The Dataset node of the whole catalogue comes from app.vue and is only referenced here.
+ * WebPage + Movie + Breadcrumb
+ * The DataCatalog and Dataset nodes of the whole catalogue come from app.vue.
  * -------------------------- */
 import { useSchemaOrg, defineBreadcrumb } from '#imports';
 
 // Stable node ids
 const websiteId = computed(() => `${siteUrl.value}/#website`);
 const identityId = computed(() => `${siteUrl.value}/#organization`);
-const catalogId = computed(() => `${siteUrl.value}/#catalog`);
 const datasetId = computed(() => `${siteUrl.value}/#dataset`);
 const webpageId = computed(() => `${canonical.value}#webpage`);
 
@@ -453,27 +452,6 @@ useSchemaOrg(computed(() => {
                 target: [canonical.value],
             },
         ],
-    });
-
-    // --- DataCatalog (portal) ---
-    graph.push({
-        '@id': catalogId.value,
-        '@type': 'DataCatalog',
-        name: 'AVefi – Film Metadata Catalog',
-        url: siteUrl.value,
-        inLanguage: ['de-DE', 'en-US'],
-        publisher: orgRef,
-        dataset: { '@id': datasetId.value },
-        potentialAction: {
-            '@type': 'SearchAction',
-            target: [
-                {
-                    '@type': 'EntryPoint',
-                    urlTemplate: `${siteUrl.value}/search?query={search_term_string}`,
-                },
-            ],
-            'query-input': 'required name=search_term_string',
-        },
     });
 
     // --- Movie (this record) ---
