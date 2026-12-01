@@ -79,11 +79,6 @@ describe('session mapping', () => {
     expect(isAuthenticatedSession(null)).toBe(false);
   });
 
-  test('keeps an already anchored deadline instead of re-deriving it', () => {
-    const session = normalizeSession({ ...sessionInfo(), expiresAtLocal: 42 }, 9_999);
-
-    expect(session?.expiresAtLocal).toBe(42);
-  });
 });
 
 describe('auth service', () => {
@@ -96,17 +91,23 @@ describe('auth service', () => {
     vi.useRealTimers();
   });
 
-  test('persists an authenticated session and removes it again when logged out', async () => {
+  test('stores only a marker without user data and removes it on logout', async () => {
     const { service, storage, client } = setup();
+    client.getSession.mockResolvedValue(sessionInfo({
+      user: { name: 'Ada Example', email: 'ada@example.org', orgid: 'org-1', sub: 'id-123' },
+      scopes: ['scope-a'],
+    }) as never);
 
     await service.getSession();
-    expect(service.isAuthenticated.value).toBe(true);
-    expect(storage.items.has('auth_session')).toBe(true);
 
-    client.signOut.mockResolvedValueOnce(undefined);
+    expect([...storage.items.keys()]).toEqual(['auth_session_marker']);
+    expect(JSON.parse(storage.items.get('auth_session_marker') as string))
+      .toEqual({ expiresAtLocal: START.getTime() / 1000 + 300 });
+    expect(service.data.value?.user?.email).toBe('ada@example.org');
+
     await service.signOut();
     expect(service.isAuthenticated.value).toBe(false);
-    expect(storage.items.has('auth_session')).toBe(false);
+    expect(storage.items.size).toBe(0);
   });
 
   test('polling never calls refresh', async () => {
@@ -272,7 +273,7 @@ describe('auth service', () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(service.data.value).toBeNull();
-    expect(storage.items.has('auth_session')).toBe(false);
+    expect(storage.items.has('auth_session_marker')).toBe(false);
     expect(client.forgetCsrfToken).toHaveBeenCalled();
     expect(goHome).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1_000_000);
@@ -330,67 +331,148 @@ describe('auth service', () => {
 
     expect(client.signOut).toHaveBeenCalledTimes(1);
     expect(service.data.value).toBeNull();
-    expect(storage.items.has('auth_session')).toBe(false);
+    expect(storage.items.has('auth_session_marker')).toBe(false);
     expect(goHome).toHaveBeenCalledTimes(1);
   });
 
-  test('restores the persisted deadline instead of re-extending it', () => {
-    const deadline = START.getTime() / 1000 + 10;
-    const storage = fakeStorage({ auth_session: JSON.stringify({ ...sessionInfo(), expiresAtLocal: deadline }) });
+  function markedStorage() {
+    return fakeStorage({ auth_session_marker: JSON.stringify({ expiresAtLocal: START.getTime() / 1000 - 5 }) });
+  }
+
+  const loggedOut = { authenticated: false, server_time: 1 } as never;
+
+  test('replaces a stored legacy session with a marker without user data', () => {
+    const storage = fakeStorage({
+      auth_session: JSON.stringify({ ...sessionInfo(), user: { email: 'ada@example.org' } }),
+    });
     const { service } = setup({ storage });
 
     service.init();
 
-    expect(service.data.value?.expiresAtLocal).toBe(deadline);
+    expect([...storage.items]).toEqual([['auth_session_marker', '{"expiresAtLocal":null}']]);
+    expect(service.data.value).toBeNull();
   });
 
-  function expiredStorage() {
-    return fakeStorage({
-      auth_session: JSON.stringify({ ...sessionInfo(), expiresAtLocal: START.getTime() / 1000 - 5 }),
-    });
-  }
-
-  test('keeps an expired persisted session marked as expired', () => {
-    const { service } = setup({ storage: expiredStorage() });
+  test('creates no marker when there is no legacy session', () => {
+    const { service, storage } = setup();
 
     service.init();
 
-    expect(service.isAuthenticated.value).toBe(true);
-    expect(service.sessionExpired.value).toBe(true);
+    expect(storage.items.size).toBe(0);
   });
 
-  test('a reload renews an expired persisted session without asking the status endpoint', async () => {
-    const { service, client, storage } = setup({ storage: expiredStorage() });
+  test('a reload loads the session from the server without refreshing a valid one', async () => {
+    const { service, client } = setup({ storage: markedStorage() });
+    service.init();
+
+    await service.startSessionPolling();
+
+    expect(client.getSession).toHaveBeenCalledTimes(1);
+    expect(client.refresh).not.toHaveBeenCalled();
+    expect(service.isAuthenticated.value).toBe(true);
+    service.stopSessionPolling();
+  });
+
+  test.each([
+    ['reports no session', { authenticated: false, server_time: 1 }],
+    ['reports a session past its deadline', sessionInfo({ expires_at: 999_990 })],
+  ])('a reload with a marker refreshes once when the server %s', async (_case, status) => {
+    const { service, client, storage } = setup({ storage: markedStorage() });
+    client.getSession.mockResolvedValue(status as never);
     service.init();
 
     await service.startSessionPolling();
 
     expect(client.refresh).toHaveBeenCalledTimes(1);
-    expect(client.getSession).not.toHaveBeenCalled();
+    expect(service.isAuthenticated.value).toBe(true);
     expect(service.sessionExpired.value).toBe(false);
-    expect(JSON.parse(storage.items.get('auth_session') as string).expiresAtLocal).toBeGreaterThan(START.getTime() / 1000);
+    expect(JSON.parse(storage.items.get('auth_session_marker') as string).expiresAtLocal)
+      .toBeGreaterThan(START.getTime() / 1000);
     service.stopSessionPolling();
   });
 
-  test('a reload ends an expired persisted session when the refresh is rejected', async () => {
-    const { service, client, storage } = setup({ storage: expiredStorage(), onProtectedRoute: false });
+  test('a reload removes the marker when the refresh is rejected', async () => {
+    const { service, client, storage, goHome } = setup({ storage: markedStorage() });
+    client.getSession.mockResolvedValue(loggedOut);
     client.refresh.mockRejectedValueOnce(httpError(401));
     service.init();
 
     await service.startSessionPolling();
 
     expect(service.data.value).toBeNull();
-    expect(storage.items.has('auth_session')).toBe(false);
+    expect(storage.items.has('auth_session_marker')).toBe(false);
+    expect(goHome).not.toHaveBeenCalled();
+    service.stopSessionPolling();
   });
 
-  test('follows session and logout changes made in other tabs', () => {
-    const { service, events, goHome } = setup();
+  test('a visitor without a marker is never refreshed on load', async () => {
+    const { service, client } = setup();
+    client.getSession.mockResolvedValue(loggedOut);
     service.init();
 
-    dispatchStorage(events, 'auth_session', JSON.stringify({ ...sessionInfo(), expiresAtLocal: START.getTime() / 1000 + 60 }));
+    await service.startSessionPolling();
+
+    expect(client.refresh).not.toHaveBeenCalled();
+    service.stopSessionPolling();
+  });
+
+  test('keeps the marker while the server is unreachable and recovers on retry', async () => {
+    const { service, client, storage } = setup({ storage: markedStorage() });
+    client.getSession.mockRejectedValueOnce(httpError(503));
+    client.refresh.mockRejectedValueOnce(httpError(503));
+    service.init();
+
+    await service.startSessionPolling();
+    expect(service.data.value).toBeNull();
+    expect(storage.items.has('auth_session_marker')).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(61_000);
     expect(service.isAuthenticated.value).toBe(true);
+    service.stopSessionPolling();
+  });
+
+  test('a status check without a session keeps the marker for a later refresh', async () => {
+    const { service, client, storage } = setup({ storage: markedStorage() });
+    client.getSession.mockResolvedValue(loggedOut);
+
+    await service.getSession();
+
+    expect(storage.items.has('auth_session_marker')).toBe(true);
+  });
+
+  test('a route guard and a reload running together refresh only once', async () => {
+    const { service, client } = setup({ storage: markedStorage() });
+    client.getSession.mockResolvedValue(loggedOut);
+    service.init();
+
+    await Promise.all([service.recoverSession(), service.startSessionPolling()]);
+
+    expect(client.getSession).toHaveBeenCalledTimes(1);
+    expect(client.refresh).toHaveBeenCalledTimes(1);
+    service.stopSessionPolling();
+  });
+
+  test('fetches a session stored by another tab without refreshing or writing the marker', async () => {
+    const { service, client, events, storage } = setup();
+    const setItem = vi.spyOn(storage, 'setItem');
+    service.init();
+
+    dispatchStorage(events, 'auth_session_marker', '{"expiresAtLocal":1}');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(service.isAuthenticated.value).toBe(true);
+    expect(client.getSession).toHaveBeenCalledTimes(1);
+    expect(client.refresh).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  test('follows a logout made in another tab', async () => {
+    const { service, events, goHome } = setup();
+    service.init();
+    await service.getSession();
 
     dispatchStorage(events, 'auth_logout', '123');
+
     expect(service.data.value).toBeNull();
     expect(goHome).toHaveBeenCalledTimes(1);
   });

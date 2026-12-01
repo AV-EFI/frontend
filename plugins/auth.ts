@@ -6,7 +6,7 @@ import type { AuthSession } from '~/utils/auth/types';
 
 const PROTECTED_PATH_PREFIXES = ['/protected', '/admin'];
 
-/** Provides `$auth`; in the browser it also restores the session and keeps it in sync and alive. */
+/** Provides `$auth`; in the browser it also keeps the session in sync and alive. */
 export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter();
 

@@ -108,7 +108,7 @@ Pro Punkt: geprüft, Ergebnis kurz notieren. Die Liste der Commits aus `changes-
 **A07 Authentifizierung**
 - [ ] Login-Weiterleitung und Abmeldung, Verhalten bei abgelaufener Sitzung (401).
 - [ ] CSRF-Token-Ablauf unverändert?
-- [ ] Entscheidung zu personenbezogenen Daten in `localStorage['auth_session']`.
+- [ ] Angemeldet geprüft: `localStorage` und `sessionStorage` enthalten keine personenbezogenen Daten oder Tokens (`guidelines.md`, Abschnitt 7).
 
 **A08 Integrität**
 - [ ] Änderungen an `.gitlab-ci.yml`, Dockerfile, Deploy-Skripten: wer kann was auslösen, welche Variablen sind geschützt?

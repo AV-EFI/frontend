@@ -61,7 +61,12 @@ Weitere Regeln:
 - Keine Secret-Variablen in Jobausgaben (`echo`, `cat` auf erzeugte Dateien mit Secrets). Registry-Login nur mit `--password-stdin`.
 - Offen und bei der Infrastruktur: Laufzeit-Benutzer im Container (`USER`), Härtung im Compose-File.
 
-## 7. Vor dem Merge
+## 7. Daten im Browser (A02, A07)
+
+- Keine personenbezogenen Daten, Tokens oder Antworten der Auth-API in `localStorage` oder `sessionStorage`. Beides ist für jedes Skript auf der Seite lesbar, `localStorage` bleibt zudem nach dem Schließen des Browsers erhalten.
+- Die Sitzung liegt nur im Speicher. `localStorage['auth_session_marker']` enthält allein die Ablaufzeit (`utils/auth/sessionSync.ts`): Nach dem Neuladen lädt das Frontend die Sitzung vom Server, andere Tabs ebenso.
+
+## 8. Vor dem Merge
 
 - [ ] Gibt es neue Stellen, an denen Daten aus dem Backend, aus der Suche oder von Nutzern ausgegeben werden? Welche Helfer schützen sie?
 - [ ] Neue oder geänderte Route? Klasse nach Abschnitt 3, Absicherung, Rate-Limit, Validierung, Test.
@@ -69,14 +74,13 @@ Weitere Regeln:
 - [ ] Neue Variable oder Secret? CI-Variable, `.env.tmpl`, Zugriff zur Laufzeit.
 - [ ] `corepack yarn lint`, `corepack yarn test:unit`, `corepack yarn knip:audit` und `corepack yarn security:monthly:offline` laufen sauber.
 
-## 8. Nicht im Frontend entschieden
+## 9. Nicht im Frontend entschieden
 
 Diese Punkte brauchen Backend oder Infrastruktur und sind nicht durch Code im Repository lösbar. Stand und Verantwortliche stehen in Issue 250.
 
 - Security-Header (HSTS, CSP zunächst Report-Only, nosniff, Referrer-Policy, Permissions-Policy, Frame-Schutz): wird in Traefik oder per `routeRules` gesetzt, Entscheidung offen.
 - Attribute des Cookies `auth:token` (Secure, SameSite, Lebensdauer, HttpOnly-Modell).
 - Feste Highlight-Tags und Escaping indexierter Felder im Backend.
-- Personenbezogene Daten in `localStorage['auth_session']`: Entscheidung zur Gestaltung der Sitzung.
 
 ## Quellen
 
