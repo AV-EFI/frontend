@@ -4,9 +4,14 @@ import { describe, expect, test, vi } from 'vitest';
 import FilmRelatedMaterialsComp from '~/components/detail/FilmRelatedMaterialsComp.vue';
 import type { DisplayFilmRelatedMaterial } from '~/composables/useFilmRelatedMaterials';
 
+const { messages, translate } = vi.hoisted(() => {
+  const messages: Record<string, string> = {};
+  return { messages, translate: (key: string) => messages[key] ?? key };
+});
+
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
-    t: (key: string) => key,
+    t: translate,
   }),
 }));
 
@@ -63,7 +68,7 @@ const mountComponent = (materials: DisplayFilmRelatedMaterial[] = [poster, scrip
         Icon: { template: '<i />' },
       },
       mocks: {
-        $t: (key: string) => key,
+        $t: translate,
       },
     },
   });
@@ -83,6 +88,20 @@ describe('FilmRelatedMaterialsComp', () => {
     ]) {
       expect(item.text()).toContain(expected);
     }
+  });
+
+  test('translates schema values that have a message and keeps the others as delivered', () => {
+    Object.assign(messages, { PreferredTitle: 'Preferred title message', Centimetre: 'Unit message' });
+    const item = mountComponent([{
+      ...poster,
+      has_primary_title: { has_name: 'Poster A', type: 'PreferredTitle' },
+    }]).get('[role="listitem"]');
+
+    expect(item.text()).toContain('(Preferred title message)');
+    expect(item.text()).toContain('Height: 84, Unit message');
+    expect(item.text()).toContain('Posters');
+
+    for (const key of Object.keys(messages)) delete messages[key];
   });
 
   test('stores but does not display the inventory number', async () => {

@@ -36,7 +36,7 @@
                 <select v-model="categoryFilter" class="select select-bordered select-sm w-full">
                     <option value="">{{ $t('allMaterialTypes') }}</option>
                     <option v-for="category in categoryOptions" :key="category" :value="category">
-                        {{ category }}
+                        {{ $t(category) }}
                     </option>
                 </select>
             </label>
@@ -48,7 +48,7 @@
                 <select v-model="typeFilter" class="select select-bordered select-sm w-full">
                     <option value="">{{ $t('allRecordTypes') }}</option>
                     <option v-for="type in typeOptions" :key="type" :value="type">
-                        {{ type }}
+                        {{ $t(type) }}
                     </option>
                 </select>
             </label>
@@ -136,10 +136,10 @@
                 <div class="min-w-0">
                     <div class="mb-1 flex flex-wrap items-center gap-1">
                         <span v-if="entry.material.has_record_type" class="badge badge-sm badge-ghost">
-                            {{ entry.material.has_record_type }}
+                            {{ $t(entry.material.has_record_type) }}
                         </span>
                         <span v-if="entry.material.type" class="badge badge-sm badge-ghost">
-                            {{ entry.material.type }}
+                            {{ $t(entry.material.type) }}
                         </span>
                         <span v-if="entry.parentTitle" class="text-xs text-base-content/60">
                             {{ $t('isPartOf') }}: {{ entry.parentTitle }}
@@ -155,7 +155,7 @@
                             v-if="entry.material.has_primary_title?.type"
                             class="ml-1 align-middle text-[11px] font-normal text-base-content/50"
                         >
-                            ({{ entry.material.has_primary_title.type }})
+                            ({{ $t(entry.material.has_primary_title.type) }})
                         </span>
                     </h4>
 
@@ -390,8 +390,8 @@ const pageRangeLabel = computed(() => {
 const activeFilterChips = computed(() => {
     const chips: { key: FilterChipKey; label: string }[] = [];
     if (searchText.value) chips.push({ key: 'search', label: searchText.value });
-    if (categoryFilter.value) chips.push({ key: 'category', label: categoryFilter.value });
-    if (typeFilter.value) chips.push({ key: 'type', label: typeFilter.value });
+    if (categoryFilter.value) chips.push({ key: 'category', label: t(categoryFilter.value) });
+    if (typeFilter.value) chips.push({ key: 'type', label: t(typeFilter.value) });
     const issuer = issuerOptions.value.find((option) => option.id === issuerFilter.value);
     if (issuer) chips.push({ key: 'issuer', label: issuer.name });
     return chips;
@@ -414,6 +414,11 @@ function getLandingPageHref(material: DisplayFilmRelatedMaterial): string | unde
     return material.has_webresource?.map((url) => safeHref(url)).find(Boolean);
 }
 
+// Looks the value up in the existing messages; without an entry it stays as delivered.
+function translateValue(value: string | undefined): string | undefined {
+    return value ? t(value) : undefined;
+}
+
 function compactJoin(values: Array<string | undefined>): string {
     return values.filter((value): value is string => Boolean(value)).join(', ');
 }
@@ -427,7 +432,7 @@ function uniqueSorted(values: string[]): string[] {
 function getAuthorityIds(resources: FilmRelatedAuthorityResource[] | undefined): string {
     return compactJoin((resources || []).map((resource) =>
         resource.category && resource.id
-            ? `${resource.category}: ${resource.id}`
+            ? `${t(resource.category)}: ${resource.id}`
             : resource.id
     ));
 }
@@ -435,7 +440,7 @@ function getAuthorityIds(resources: FilmRelatedAuthorityResource[] | undefined):
 function getEventSummary(material: DisplayFilmRelatedMaterial): string {
     const events = material.has_event || [];
     const values = events.flatMap((event) => [
-        event.category,
+        translateValue(event.category),
         event.has_date,
         ...(event.located_in || []).map((location) => {
             const authorityIds = getAuthorityIds(location.same_as);
@@ -450,7 +455,7 @@ function getEventSummary(material: DisplayFilmRelatedMaterial): string {
 function getActivitySummary(material: DisplayFilmRelatedMaterial): string {
     const activities = (material.has_event || []).flatMap((event) => event.has_activity || []);
     const values = activities.map((activity) => {
-        const role = activity.type;
+        const role = translateValue(activity.type);
         const agents = compactJoin((activity.has_agent || []).map((agent) => agent.has_name));
         if (role && agents) return `${role}: ${agents}`;
         return role || agents || undefined;
@@ -473,9 +478,9 @@ function getPhysicalNames(material: DisplayFilmRelatedMaterial, key: 'has_materi
 
 function getDimensionsSummary(material: DisplayFilmRelatedMaterial): string {
     const values = getPhysicalValues(material, 'has_extent').map((extent) => {
-        const dimension = extent.has_dimension;
-        const value = compactJoin([extent.has_value, extent.has_unit]);
-        const precision = extent.has_precision ? `~${extent.has_precision}` : undefined;
+        const dimension = translateValue(extent.has_dimension);
+        const value = compactJoin([extent.has_value, translateValue(extent.has_unit)]);
+        const precision = extent.has_precision ? `~${t(extent.has_precision)}` : undefined;
         const valueWithPrecision = compactJoin([value, precision]);
         if (dimension && valueWithPrecision) return `${dimension}: ${valueWithPrecision}`;
         return dimension || valueWithPrecision || undefined;
@@ -497,8 +502,8 @@ function getListFacts(material: DisplayFilmRelatedMaterial): DisplayRow[] {
         { label: t('issuerId'), value: material.described_by?.has_issuer_id || '', icon: 'tabler:fingerprint' },
         { label: t('sourceKey'), value: compactJoin(material.described_by?.has_source_key || []), icon: 'tabler:key' },
         { label: t('has_access_status'), value: material.has_access_status ? t(material.has_access_status) : '', icon: 'tabler:lock-open' },
-        { label: t('objectType'), value: compactJoin((material.has_object_type || []).map((type) => type.has_name)), icon: 'tabler:category' },
-        { label: t('collection'), value: material.is_part_of_collection?.has_name || '', icon: 'tabler:folders' },
+        { label: t('has_object_type'), value: compactJoin((material.has_object_type || []).map((type) => type.has_name)), icon: 'tabler:category' },
+        { label: t('Collection'), value: material.is_part_of_collection?.has_name || '', icon: 'tabler:folders' },
         { label: t('event'), value: getEventSummary(material), icon: 'tabler:calendar-event' },
         { label: t('contributors'), value: getActivitySummary(material), icon: 'tabler:users-group' },
         { label: t('material'), value: getPhysicalNames(material, 'has_material'), icon: 'tabler:box' },

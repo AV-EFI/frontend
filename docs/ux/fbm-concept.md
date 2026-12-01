@@ -23,9 +23,9 @@ Regel: Umgesetzt werden nur Beschlüsse und Updates. Fehlt eine Definition oder 
 | Erweitertes Schema, neues Mockup | Datenmodell umgestellt. Die Daten kommen über `/api/film-related-materials/[prefix]/[id]` aus dem Mockup, nicht mehr aus dem Browser-Bundle. Ein Backend gibt es weiterhin nicht. |
 | Inventarnummer wird als `LocalResource` aufgenommen, aber nicht angezeigt | Anzeige entfernt. |
 | 7 Objektkategorien; Konvolute/Sets und Einzelobjekte in eigenem Typ-Feld | `type` und `has_record_type` als Kennzeichen und Filter. |
-| Objekttyp als Freitext vollständig anzeigen (#243) | Zeile "Objekttyp" aus `has_object_type`. |
+| Objekttyp als Freitext vollständig anzeigen (#243) | Eigene Zeile aus `has_object_type`. |
 | Material, Technik, Maße als wiederholbare Gruppen; vereinfachte Darstellung zulässig (#243) | Modell umgestellt. Die bisherigen drei Zeilen fassen die Werte aller Gruppen zusammen. |
-| Sammlung getrennt von Provenienz | Zeile "Sammlung" mit dem Namen. |
+| Sammlung getrennt von Provenienz | Zeile "Sammlung" (vorhandener Schlüssel `Collection`) mit dem Namen. |
 | Zugangsstatus auch für FBM, wie bei Exemplaren (`has_access_status`) | Zeile "Status". Das Mockup enthält keinen Wert, abgedeckt nur durch Tests. |
 | Verlinkung nur zur Landingpage des Datengebers (`has_webresource`) | Link "Datensatz öffnen" nutzt `has_webresource`. Ohne Wert gibt es keinen Link. |
 | `MediaResource` mit Webressource und Alternativtext | Vorschau und Alternativtext aus `has_mediaresource`; ohne Mediendatei der bestehende Platzhalter. |
@@ -76,12 +76,12 @@ Mit dem Wechsel entfallen die alten Mockups in der Darstellung, einschließlich 
 
 ### Begriffe und Beschriftungen
 
-14. **Rohwerte:** Fehlende Übersetzungen werden nicht über das Frontend ausgeglichen. Sie müssen aus dem Schema kommen. Objektkategorie, Datensatzart, Rollen, Dimensionen, Einheiten und Genauigkeit erscheinen unübersetzt. Der Schema-Branch enthält deutsche Bezeichnungen (z. B. "Plakate", "Standfotos", "Einzelobjekt", "Objektgruppe", "Antragsteller", "Auftraggeber/Mäzen", "Adressat", "Absender"). Die Beschlüsse sprechen von "Konvolute/Sets". **Offen:** Sind die Schema-Bezeichnungen verbindlich?
+14. **Rohwerte:** Fehlende Übersetzungen werden nicht über das Frontend ausgeglichen. In den vorhandenen Meldungen fehlen am 2026-12-01 Einträge für Objektkategorien, Datensatzart, Dimensionen, Einheiten, die Rollen `Author` und `Printer`, `ManufactureEvent`, `LocalResource` und `has_object_type`. Der FBM-Branch des Schemas enthält davon die Bezeichnungen für Objektkategorien, Datensatzart, Dimensionen, Einheiten, beide Rollen und den Objekttyp (z. B. "Plakate", "Objektgruppe"; die Beschlüsse sprechen von "Konvolute/Sets"). Ein Merge allein reicht nicht: Auch im Branch enthält `project/typescript/locale_messages.json` keinen der stichprobenartig geprüften FBM-Einträge, weil nur `model.yaml` und `vocab.yaml` geändert wurden. **Rückgabe an das Schema-Team:** Branch mergen, abgeleitete Dateien neu erzeugen, fehlende deutsche Bezeichnungen ergänzen und prüfen, ob die Datei auch einen Eintrag für das Feld `has_object_type` liefert. Danach genügt im Frontend die Aktualisierung der Datei.
     Abgleich am 2026-12-01: `main` (Schema-Version 2.0) enthält keine FBM-Klassen und keine zusätzlichen deutschen Bezeichnungen für FBM-Werte. Nur der FBM-Branch hat Bezeichnungen für Objektkategorien, Datensatzart, Dimensionen, Einheiten sowie die Rollen `Author` und `Printer`. In beiden fehlen deutsche Bezeichnungen für `ManufactureEvent`, `PublicationEvent` und `LocalResource`, im Branch außerdem für `ProvenanceEvent` und `ProvenanceActivity`. Zu klären: `Creator` hat im Branch zwei Bezeichnungen ("Autor/Schöpfer", "Urheber/Schöpfer"); die Einheit `Number` heißt dort "Nummer", im Mockup steht sie bei Zählwerten.
 15. Beschriftung "Datensatz öffnen" (Copy, Handbuch).
 16. "Filmbegleitmaterialien" (Oberfläche) oder "filmbegleitende Materialien" (Issues, Beschlüsse).
 
-Die neuen Zeilenbeschriftungen "Objekttyp" und "Sammlung" stammen aus den deutschen Bezeichnungen im Schema-Branch.
+Regel für Übersetzungen: Die Karten schlagen Schema-Werte in den vorhandenen Meldungen nach. Neue Schlüssel werden dafür im Frontend nicht angelegt. Ohne Eintrag erscheint der gelieferte Wert. Das gilt auch für die Beschriftung der Zeile zu `has_object_type`, die deshalb den Feldnamen zeigt.
 
 ### Suche, Sortierung, Daten
 

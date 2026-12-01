@@ -111,8 +111,6 @@ const avefiBase = {
   "issuer": "Issuer",
   "issuerId": "ISIL",
   "sourceKey": "Source ID",
-  "objectType": "Object type",
-  "collection": "Collection",
   "dimensions": "Dimensions",
   "material": "Material",
   "technique": "Technique",

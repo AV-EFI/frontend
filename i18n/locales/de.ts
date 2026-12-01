@@ -111,8 +111,6 @@ const deBase = {
   "issuer": "Herausgeber",
   "issuerId": "ISIL",
   "sourceKey": "Quell-ID",
-  "objectType": "Objekttyp",
-  "collection": "Sammlung",
   "dimensions": "Maße",
   "material": "Material",
   "technique": "Technik",
