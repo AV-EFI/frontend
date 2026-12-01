@@ -374,20 +374,17 @@ const schemaKeywords = computed(() => {
     return Array.from(new Set([...genres, ...subjects, ...topSubjects, ...creators])).slice(0, 20);
 });
 
-// sameAs: ONLY real URLs
-const schemaSameAs = computed(() => {
-    const out: string[] = [];
-    const url = record.value?.url;
-    if (isHttpUrl(url)) out.push(url);
-
-    // record.has_record.same_as is typically {id, category} -> include only if id is URL
-    const sameAsObjs = asArray<{ id?: string; category?: string }>(record.value?.has_record?.same_as);
-    for (const s of sameAsObjs) {
-        const sid = s?.id;
-        if (isHttpUrl(sid)) out.push(sid);
-    }
-    return uniqStrings(out);
-});
+// sameAs names the film elsewhere, so the record's own AVefi address (record.url) does not belong here.
+// Entries are {id, category}: an id is used if it is a URL; Filmportal ids are turned into their film page.
+const schemaSameAs = computed(() => uniqStrings(
+    asArray<{ id?: string; category?: string }>(record.value?.has_record?.same_as).map((reference) => {
+        if (isHttpUrl(reference?.id)) return reference.id;
+        if (reference?.category === 'avefi:FilmportalResource' && reference.id) {
+            return `https://www.filmportal.de/film/${reference.id}`;
+        }
+        return null;
+    })
+));
 
 /** ---------------------------
  * SEO meta + canonical link
