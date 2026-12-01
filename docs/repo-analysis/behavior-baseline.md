@@ -65,7 +65,7 @@ Use it as a regression checklist for manual and automated tests.
 1. Canonical URL is always route-based (`/res/<prefix>/<id>`), independent of backend handle shape.
 2. Resource fetch uses `AVEFI_GET_WORK` endpoint and computes resource type from payload shape.
 3. Detail page layout switches view component by derived resource type.
-4. Detail page emits schema graph nodes (`WebPage`, `DataCatalog`, `Dataset`, `Movie`, breadcrumb).
+4. Detail page emits schema graph nodes (`WebPage`, `DataCatalog`, `Dataset`, `Movie`, breadcrumb); the catalogue-wide `DataCatalog` and `Dataset` nodes come from `app.vue`.
 5. Work view:
    - left navigation anchors into sections
    - mobile drawer + desktop sidebar both target same anchors
