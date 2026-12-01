@@ -224,12 +224,6 @@
       "ref": "logs/security/issue-backend-infra-security.md"
     },
     {
-      "id": "dependencies:deepmerge",
-      "status": "accepted",
-      "reason": "Kein Fix auf npm (4.3.1 ist die neueste Version). Nur über searchkit und @rollup/plugin-node-resolve; mergeObject() verarbeitet dort keine Eingaben von außen.",
-      "reviewBy": "2027-02-11"
-    },
-    {
       "id": "links:dynamic-href:components/explorer/Drawer.vue:*",
       "status": "accepted",
       "reason": "Wert entsteht aus der festen Basis-URL https://av-efi.github.io/av-efi-schema/ (utils/explorer/links.ts) und Feldnamen aus dem Schema, keine Fremddaten (Test: tests/unit/utils/explorer-model.spec.ts).",
