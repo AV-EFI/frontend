@@ -59,8 +59,8 @@
                 </span>
                 <select v-model="issuerFilter" class="select select-bordered select-sm w-full">
                     <option value="">{{ $t('allInstitutions') }}</option>
-                    <option v-for="issuer in issuerOptions" :key="issuer" :value="issuer">
-                        {{ issuer }}
+                    <option v-for="issuer in issuerOptions" :key="issuer.id" :value="issuer.id">
+                        {{ issuer.name }}
                     </option>
                 </select>
             </label>
@@ -118,26 +118,13 @@
                 :aria-labelledby="getMaterialDomId(entry.material)"
             >
                 <div class="material-thumbnail" :aria-label="`${$t('previewLabel')}: ${getPrimaryTitle(entry.material)}`">
-                    <div
-                        v-if="entry.material.has_resource_representation?.length"
-                        class="material-thumbnail__representations"
-                        :class="{ 'is-single': entry.material.has_resource_representation.length === 1 }"
-                    >
-                        <figure
-                            v-for="(representation, representationIndex) in entry.material.has_resource_representation"
-                            :key="`${representation.id || 'representation'}-${representationIndex}`"
-                            class="material-representation-thumbnail"
-                            :title="getRepresentationLabel(representation, representationIndex)"
-                            :aria-label="getRepresentationLabel(representation, representationIndex)"
-                        >
-                            <img
-                                class="material-thumbnail__image"
-                                :src="getRepresentationPreviewSrc(representation)"
-                                :alt="getRepresentationPreviewAlt(representation, representationIndex)"
-                                loading="lazy"
-                            />
-                        </figure>
-                    </div>
+                    <img
+                        v-if="getPreviewSrc(entry.material)"
+                        class="material-thumbnail__image"
+                        :src="getPreviewSrc(entry.material)"
+                        :alt="entry.material.has_mediaresource?.has_alternative_text || ''"
+                        loading="lazy"
+                    />
                     <div v-else class="material-thumbnail__placeholder">
                         <Icon name="tabler:photo" class="h-5 w-5" aria-hidden="true" />
                         <span class="mt-1 block text-[11px] leading-tight">
@@ -148,15 +135,11 @@
 
                 <div class="min-w-0">
                     <div class="mb-1 flex flex-wrap items-center gap-1">
+                        <span v-if="entry.material.has_record_type" class="badge badge-sm badge-ghost">
+                            {{ entry.material.has_record_type }}
+                        </span>
                         <span v-if="entry.material.type" class="badge badge-sm badge-ghost">
                             {{ entry.material.type }}
-                        </span>
-                        <span
-                            v-for="category in entry.material.has_object_category || []"
-                            :key="category"
-                            class="badge badge-sm badge-ghost"
-                        >
-                            {{ category }}
                         </span>
                         <span v-if="entry.parentTitle" class="text-xs text-base-content/60">
                             {{ $t('isPartOf') }}: {{ entry.parentTitle }}
@@ -199,9 +182,9 @@
                 </div>
 
                 <a
-                    v-if="safeHref(entry.material.url)"
+                    v-if="getLandingPageHref(entry.material)"
                     class="btn btn-ghost btn-sm self-start"
-                    :href="safeHref(entry.material.url)"
+                    :href="getLandingPageHref(entry.material)"
                     target="_blank"
                     rel="noopener noreferrer"
                     :title="$t('openRecord')"
@@ -281,10 +264,10 @@
 import { safeHref } from '~/utils/safeUrl';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-    getFilmRelatedMaterialsForWork,
-    type DisplayFilmRelatedMaterial,
-    type FilmRelatedAuthorityResource,
+import type {
+    DisplayFilmRelatedMaterial,
+    FilmRelatedAuthorityResource,
+    FilmRelatedPhysicalCharacteristics,
 } from '~/composables/useFilmRelatedMaterials';
 
 type DisplayRow = {
@@ -296,20 +279,13 @@ type DisplayRow = {
 type MaterialListEntry = {
     material: DisplayFilmRelatedMaterial;
     parentTitle?: string;
-    representationCount: number;
 };
 
 type FilterChipKey = 'search' | 'category' | 'type' | 'issuer';
-type RepresentationResource = NonNullable<DisplayFilmRelatedMaterial['has_resource_representation']>[number];
 
-const REPRESENTATION_PLACEHOLDER_SRC = '/img/img_placeholder_150.webp';
-
-const props = defineProps({
-    workVariantId: {
-        type: String,
-        required: true
-    }
-});
+const props = defineProps<{
+    materials: DisplayFilmRelatedMaterial[];
+}>();
 
 const { t } = useI18n();
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
@@ -322,39 +298,33 @@ const sortMode = ref<'title-asc' | 'title-desc' | 'newest' | 'oldest'>('title-as
 const pageSize = ref(10);
 const currentPage = ref(1);
 
-const filmMaterials = computed<DisplayFilmRelatedMaterial[]>(() =>
-    getFilmRelatedMaterialsForWork(props.workVariantId)
-);
-
-const totalMaterials = computed(() => filmMaterials.value.length);
-
-const materialsByHandle = computed(() =>
-    new Map(filmMaterials.value.map((material) => [material.handle, material]))
-);
+const totalMaterials = computed(() => props.materials.length);
 
 const materialEntries = computed<MaterialListEntry[]>(() =>
-    filmMaterials.value.map((material) => {
-        const parent = getParent(material);
-
-        return {
-            material,
-            parentTitle: parent ? getPrimaryTitle(parent) : undefined,
-            representationCount: material.has_resource_representation?.length || 0,
-        };
-    })
+    props.materials.map((material) => ({
+        material,
+        parentTitle: material.is_part_of?.[0]?.has_primary_title?.has_name,
+    }))
 );
 
 const categoryOptions = computed(() =>
-    uniqueSorted(materialEntries.value.flatMap((entry) => entry.material.has_object_category || []))
+    uniqueSorted(materialEntries.value.map((entry) => entry.material.type || ''))
 );
 
 const typeOptions = computed(() =>
-    uniqueSorted(materialEntries.value.map((entry) => entry.material.type || '').filter(Boolean))
+    uniqueSorted(materialEntries.value.map((entry) => entry.material.has_record_type || ''))
 );
 
-const issuerOptions = computed(() =>
-    uniqueSorted(materialEntries.value.map((entry) => entry.material.described_by?.has_issuer_name || '').filter(Boolean))
-);
+// Grouped by ISIL: the data spells the same institution name in different ways.
+const issuerOptions = computed(() => {
+    const namesById = new Map<string, string>();
+    for (const { described_by: describedBy } of props.materials) {
+        const id = describedBy?.has_issuer_id;
+        if (id && !namesById.has(id)) namesById.set(id, describedBy?.has_issuer_name || id);
+    }
+    return Array.from(namesById, ([id, name]) => ({ id, name }))
+        .sort((a, b) => collator.compare(a.name, b.name));
+});
 
 const filteredMaterials = computed<MaterialListEntry[]>(() => {
     const query = searchText.value.trim().toLowerCase();
@@ -363,15 +333,15 @@ const filteredMaterials = computed<MaterialListEntry[]>(() => {
         .filter((entry) => {
             const material = entry.material;
 
-            if (categoryFilter.value && !(material.has_object_category || []).includes(categoryFilter.value)) {
+            if (categoryFilter.value && material.type !== categoryFilter.value) {
                 return false;
             }
 
-            if (typeFilter.value && material.type !== typeFilter.value) {
+            if (typeFilter.value && material.has_record_type !== typeFilter.value) {
                 return false;
             }
 
-            if (issuerFilter.value && material.described_by?.has_issuer_name !== issuerFilter.value) {
+            if (issuerFilter.value && material.described_by?.has_issuer_id !== issuerFilter.value) {
                 return false;
             }
 
@@ -422,14 +392,10 @@ const activeFilterChips = computed(() => {
     if (searchText.value) chips.push({ key: 'search', label: searchText.value });
     if (categoryFilter.value) chips.push({ key: 'category', label: categoryFilter.value });
     if (typeFilter.value) chips.push({ key: 'type', label: typeFilter.value });
-    if (issuerFilter.value) chips.push({ key: 'issuer', label: issuerFilter.value });
+    const issuer = issuerOptions.value.find((option) => option.id === issuerFilter.value);
+    if (issuer) chips.push({ key: 'issuer', label: issuer.name });
     return chips;
 });
-
-function getParent(material: DisplayFilmRelatedMaterial): DisplayFilmRelatedMaterial | undefined {
-    const parentHandle = material.is_part_of?.find((parent) => parent.id && materialsByHandle.value.has(parent.id))?.id;
-    return parentHandle ? materialsByHandle.value.get(parentHandle) : undefined;
-}
 
 function getPrimaryTitle(material: DisplayFilmRelatedMaterial): string {
     return material.has_primary_title?.has_name || material.handle;
@@ -440,25 +406,12 @@ function getMaterialDomId(material: DisplayFilmRelatedMaterial): string {
     return `film-related-material-${slug}`;
 }
 
-function getRepresentationPreviewSrc(representation: RepresentationResource): string {
-    const id = representation?.id?.trim() || '';
-    if (!id || id.startsWith('placeholderpath/')) return REPRESENTATION_PLACEHOLDER_SRC;
-    if (!/\.(avif|gif|jpe?g|png|webp)(\?.*)?$/i.test(id)) return REPRESENTATION_PLACEHOLDER_SRC;
-    if (/^https?:\/\//i.test(id) || id.startsWith('/')) return id;
-    return `/${id.replace(/^public\//, '')}`;
+function getPreviewSrc(material: DisplayFilmRelatedMaterial): string | undefined {
+    return safeHref(material.has_mediaresource?.has_webresource);
 }
 
-function getRepresentationLabel(representation: RepresentationResource, index: number): string {
-    const id = representation?.id?.trim();
-    const label = id ? id.replace(/^placeholderpath\//, '') : `${t('previewLabel')} ${index + 1}`;
-    const category = representation?.category;
-    return category ? `${category}: ${label}` : label;
-}
-
-function getRepresentationPreviewAlt(representation: RepresentationResource, index: number): string {
-    const id = representation?.id?.trim() || '';
-    if (!id || id.startsWith('placeholderpath/')) return '';
-    return getRepresentationLabel(representation, index);
+function getLandingPageHref(material: DisplayFilmRelatedMaterial): string | undefined {
+    return material.has_webresource?.map((url) => safeHref(url)).find(Boolean);
 }
 
 function compactJoin(values: Array<string | undefined>): string {
@@ -469,14 +422,6 @@ function uniqueSorted(values: string[]): string[] {
     return Array.from(new Set(values.filter(Boolean))).sort((a, b) =>
         collator.compare(a, b)
     );
-}
-
-function getInventoryNumbers(material: DisplayFilmRelatedMaterial): string {
-    return compactJoin((material.has_inventory_number || []).map((inventoryNumber) =>
-        inventoryNumber.category && inventoryNumber.id
-            ? `${inventoryNumber.category}: ${inventoryNumber.id}`
-            : inventoryNumber.id
-    ));
 }
 
 function getAuthorityIds(resources: FilmRelatedAuthorityResource[] | undefined): string {
@@ -513,36 +458,54 @@ function getActivitySummary(material: DisplayFilmRelatedMaterial): string {
     return compactJoin(values);
 }
 
+function getPhysicalValues<K extends 'has_material' | 'has_technique' | 'has_extent'>(
+    material: DisplayFilmRelatedMaterial,
+    key: K
+): NonNullable<FilmRelatedPhysicalCharacteristics[K]> {
+    return (material.has_physical_characteristics || []).flatMap(
+        (group): unknown[] => group[key] || []
+    ) as NonNullable<FilmRelatedPhysicalCharacteristics[K]>;
+}
+
+function getPhysicalNames(material: DisplayFilmRelatedMaterial, key: 'has_material' | 'has_technique'): string {
+    return compactJoin(getPhysicalValues(material, key).map((resource) => resource.has_name));
+}
+
 function getDimensionsSummary(material: DisplayFilmRelatedMaterial): string {
-    const values = (material.has_dimensions || []).map((dimension) => {
-        const type = dimension.has_type;
-        const value = compactJoin([dimension.has_value, dimension.has_unit]);
-        const precision = dimension.has_precision ? `~${dimension.has_precision}` : undefined;
+    const values = getPhysicalValues(material, 'has_extent').map((extent) => {
+        const dimension = extent.has_dimension;
+        const value = compactJoin([extent.has_value, extent.has_unit]);
+        const precision = extent.has_precision ? `~${extent.has_precision}` : undefined;
         const valueWithPrecision = compactJoin([value, precision]);
-        if (type && valueWithPrecision) return `${type}: ${valueWithPrecision}`;
-        return type || valueWithPrecision || undefined;
+        if (dimension && valueWithPrecision) return `${dimension}: ${valueWithPrecision}`;
+        return dimension || valueWithPrecision || undefined;
     });
     return compactJoin(values);
 }
 
 function getRelatedWorkIds(material: DisplayFilmRelatedMaterial): string {
-    return compactJoin((material.is_related_to_work || []).map((work) => work.id));
+    return getAuthorityIds((material.is_film_related_material_of || []).flatMap((work) =>
+        (work.has_identifier || []).filter((identifier) => identifier.category === 'avefi:AVefiResource')
+    ));
 }
 
+// The inventory number is a LocalResource in has_identifier. By decision it is
+// not displayed.
 function getListFacts(material: DisplayFilmRelatedMaterial): DisplayRow[] {
     return [
         { label: t('issuer'), value: material.described_by?.has_issuer_name || '', icon: 'tabler:building-bank' },
         { label: t('issuerId'), value: material.described_by?.has_issuer_id || '', icon: 'tabler:fingerprint' },
         { label: t('sourceKey'), value: compactJoin(material.described_by?.has_source_key || []), icon: 'tabler:key' },
-        { label: t('inventoryNumber'), value: getInventoryNumbers(material), icon: 'tabler:barcode' },
+        { label: t('has_access_status'), value: material.has_access_status ? t(material.has_access_status) : '', icon: 'tabler:lock-open' },
+        { label: t('objectType'), value: compactJoin((material.has_object_type || []).map((type) => type.has_name)), icon: 'tabler:category' },
+        { label: t('collection'), value: material.is_part_of_collection?.has_name || '', icon: 'tabler:folders' },
         { label: t('event'), value: getEventSummary(material), icon: 'tabler:calendar-event' },
         { label: t('contributors'), value: getActivitySummary(material), icon: 'tabler:users-group' },
-        { label: t('material'), value: compactJoin(material.has_material || []), icon: 'tabler:box' },
-        { label: t('technique'), value: compactJoin(material.has_technique || []), icon: 'tabler:tools' },
+        { label: t('material'), value: getPhysicalNames(material, 'has_material'), icon: 'tabler:box' },
+        { label: t('technique'), value: getPhysicalNames(material, 'has_technique'), icon: 'tabler:tools' },
         { label: t('dimensions'), value: getDimensionsSummary(material), icon: 'tabler:ruler-2' },
         { label: t('notes'), value: compactJoin(material.has_note || []), icon: 'tabler:notes' },
         { label: t('relatedWork'), value: getRelatedWorkIds(material), icon: 'tabler:link' },
-        { label: t('pidType'), value: material.kip || '', icon: 'tabler:certificate' },
     ].filter((row) => row.value);
 }
 
@@ -557,29 +520,31 @@ function getSubjectNames(material: DisplayFilmRelatedMaterial): string {
 function getSearchHaystack(material: DisplayFilmRelatedMaterial): string {
     return [
         material.handle,
-        material.url,
-        material.kip,
+        ...(material.has_webresource || []),
         getPrimaryTitle(material),
         material.has_primary_title?.type,
         material.type,
+        material.has_record_type,
         material.described_by?.has_issuer_name,
         material.described_by?.has_issuer_id,
         ...(material.described_by?.has_source_key || []),
-        ...(material.has_object_category || []),
-        ...(material.has_material || []),
-        ...(material.has_technique || []),
+        getPhysicalNames(material, 'has_material'),
+        getPhysicalNames(material, 'has_technique'),
         ...(material.has_note || []),
-        ...((material.has_inventory_number || []).map((inventoryNumber) => inventoryNumber.id)),
-        ...((material.is_related_to_work || []).map((work) => work.id)),
+        // Includes the inventory number, as before; see docs/ux/fbm-concept.md.
+        ...(material.has_identifier || [])
+            .filter((identifier) => identifier.category === 'avefi:LocalResource')
+            .map((identifier) => identifier.id),
+        getRelatedWorkIds(material),
         ...((material.has_subject || []).flatMap((subject) => [
             subject.has_name,
             ...(subject.same_as || []).map((resource) => resource.id),
         ])),
-        ...((material.has_dimensions || []).flatMap((dimension) => [
-            dimension.has_type,
-            dimension.has_value,
-            dimension.has_unit,
-        ])),
+        ...getPhysicalValues(material, 'has_extent').flatMap((extent) => [
+            extent.has_dimension,
+            extent.has_value,
+            extent.has_unit,
+        ]),
         ...((material.has_event || []).flatMap((event) => [
             event.category,
             event.has_date,
@@ -597,12 +562,6 @@ function getSearchHaystack(material: DisplayFilmRelatedMaterial): string {
 }
 
 function getComparableDate(material: DisplayFilmRelatedMaterial): number {
-    const timestamp = material['@timestamp'];
-    if (timestamp) {
-        const parsed = Date.parse(timestamp);
-        if (!Number.isNaN(parsed)) return parsed;
-    }
-
     const eventDate = material.has_event?.find((event) => event.has_date)?.has_date;
     if (!eventDate) return 0;
 
@@ -714,34 +673,4 @@ watch(
     text-align: center;
 }
 
-.material-thumbnail__representations {
-    display: grid;
-    width: 100%;
-    height: 100%;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.25rem;
-    overflow: auto;
-    padding: 0.25rem;
-}
-
-.material-thumbnail__representations.is-single {
-    display: block;
-    padding: 0;
-    overflow: hidden;
-}
-
-.material-representation-thumbnail {
-    aspect-ratio: 1 / 1;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-    border-radius: 0.25rem;
-    background: var(--color-base-100);
-}
-
-.material-thumbnail__representations.is-single .material-representation-thumbnail {
-    width: 100%;
-    height: 100%;
-    border-radius: 0;
-}
 </style>

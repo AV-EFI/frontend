@@ -35,8 +35,7 @@ describe('FilmRelatedMaterialsComp accessibility contract guards', () => {
   test('keeps preview placeholders centered and facts visibly labelled', () => {
     expect(source).toContain('class="material-thumbnail__placeholder"');
     expect(source).toContain('.material-thumbnail__placeholder');
-    expect(source).toContain('class="material-representation-thumbnail"');
-    expect(source).toContain('REPRESENTATION_PLACEHOLDER_SRC');
+    expect(source).toContain('class="material-thumbnail__image"');
     expect(source).toContain(':name="fact.icon"');
     expect(source).toContain(':title="fact.value"');
   });
