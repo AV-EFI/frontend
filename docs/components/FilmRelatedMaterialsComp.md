@@ -1,70 +1,33 @@
 # `FilmRelatedMaterialsComp.vue`
 
-Generated from current source on 2026-07-27 for handover. Verify behavior against the source component and matching tests before changing implementation.
+Written from the source on 2026-12-01. Verify behavior against the source component and matching tests before changing implementation. Decisions and open points: [fbm-concept.md](../ux/fbm-concept.md).
 
 - Source: `components/detail/FilmRelatedMaterialsComp.vue`
 - Matching tests:
+  - `tests/unit/components/film-related-materials.spec.ts`
   - `tests/unit/source-guards/film-related-materials-a11y.contract.spec.ts`
+  - `tests/unit/server/film-related-materials.spec.ts` (data selection behind the API route)
+
+## Data Flow
+
+`WorkViewCompAVefi.vue` loads the materials with `useFilmRelatedMaterials` (client only, only when `enableFilmrelated` is set) from `/api/film-related-materials/[prefix]/[id]`, uses their number for the tab and passes them to this component. The route reads the schema mockup through `server/utils/filmRelatedMaterials.ts`.
 
 ## Props
 
-- `workVariantId`
+- `materials`: `DisplayFilmRelatedMaterial[]`
+
+## Behavior
+
+- List with search, filters (material type, record type, institution by ISIL), sorting and pagination.
+- Each card shows the media file or a placeholder, record type and category, title, parent title, a list of facts and the subjects.
+- The inventory number is not displayed.
+- The external link points to the data provider's `has_webresource`. Media file and link URLs pass through `safeHref`.
 
 ## Emits
 
-_None found by static scan._
-
-## Reactive State
-
-- `canNavigate (computed)`
-- `carouselStatus (computed)`
-- `currentSlideIndex (ref)`
-- `isReady (computed)`
-- `visibleSlideIndexes (ref)`
-
-## Watchers
-
-- 1 watcher call(s): watch
-
-## Functions
-
-- `compactJoin`
-- `destroyEmbla`
-- `formatDimension`
-- `getDepth`
-- `getInventoryNumbers`
-- `getKeyFacts`
-- `getMaterialDomId`
-- `getParent`
-- `getPhysicalProperties`
-- `getPrimaryTitle`
-- `getSlideAriaLabel`
-- `hasStructuredDetails`
-- `initEmbla`
-- `isSlideHidden`
-- `nextSlide`
-- `prevSlide`
-- `updateVisibleSlides`
-
-## Lifecycle Hooks
-
-- `onBeforeUnmount`
-- `onMounted`
-
-## Exposed Methods
-
-_None found by static scan._
+None.
 
 ## Local Imports
 
-- `~/assets/data/filmrelated_materials_mockup_06052026.json`
-
-## Template Component Tags
-
-- `DetailSameAsComp`
-- `Icon`
-- `MicroLabelComp`
-
-## Shared Classes Used
-
-- `btn-carousel-control`
+- `~/utils/safeUrl`
+- `~/composables/useFilmRelatedMaterials` (types only)

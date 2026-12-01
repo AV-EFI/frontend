@@ -1,20 +1,12 @@
-import metropolisFilmRelatedMaterialsMockup from '~/assets/data/metropolis-mockup-expanded.json';
-import legacyFilmRelatedMaterialsMockup from '~/assets/data/filmrelated_materials_mockup_06052026.json';
-
-export type FilmRelatedNamedResource = {
-    category?: string;
-    has_name?: string;
-    same_as?: FilmRelatedAuthorityResource[];
-};
-
 export type FilmRelatedAuthorityResource = {
     category?: string;
     id?: string;
 };
 
-export type FilmRelatedLocation = {
+export type FilmRelatedNamedResource = {
     category?: string;
     has_name?: string;
+    has_alternate_name?: string[];
     same_as?: FilmRelatedAuthorityResource[];
 };
 
@@ -32,107 +24,90 @@ export type FilmRelatedActivity = {
 
 export type FilmRelatedEvent = {
     category?: string;
+    type?: string;
     has_date?: string;
-    located_in?: FilmRelatedLocation[];
+    located_in?: FilmRelatedNamedResource[];
     has_activity?: FilmRelatedActivity[];
 };
 
-export type FilmRelatedDimension = {
-    has_type?: string;
+export type FilmRelatedExtent = {
+    has_dimension?: string;
     has_unit?: string;
     has_value?: string;
     has_precision?: string;
-    has_note?: string;
 };
 
-export type FilmRelatedMaterialRecord = {
+export type FilmRelatedPhysicalCharacteristics = {
+    has_name?: string;
+    has_extent?: FilmRelatedExtent[];
+    has_material?: FilmRelatedNamedResource[];
+    has_technique?: FilmRelatedNamedResource[];
+    has_note?: string[];
+};
+
+export type FilmRelatedMediaResource = {
+    has_webresource?: string;
+    has_alternative_text?: string;
+    has_rights_statement?: string;
+    has_event?: FilmRelatedEvent[];
+};
+
+export type FilmRelatedCollection = {
+    has_name?: string;
+    has_webresource?: string[];
+};
+
+export type FilmRelatedRecordReference = {
+    has_identifier?: FilmRelatedAuthorityResource[];
+    has_primary_title?: {
+        has_name?: string;
+        type?: string;
+    };
+};
+
+// FilmRelatedMaterial as defined on the av-efi-schema branch
+// film-related-materials-extension.
+export type FilmRelatedMaterialRecord = FilmRelatedRecordReference & {
     category?: string;
     type?: string;
+    has_record_type?: string;
+    has_access_status?: string;
     described_by?: {
         has_issuer_id?: string;
         has_issuer_name?: string;
         has_source_key?: string[];
     };
-    has_primary_title?: {
-        has_name?: string;
-        type?: string;
-    };
-    has_inventory_number?: FilmRelatedAuthorityResource[];
-    is_part_of?: FilmRelatedAuthorityResource[];
-    is_related_to_work?: FilmRelatedAuthorityResource[];
-    has_object_category?: string[];
+    is_part_of?: FilmRelatedRecordReference[];
+    is_part_of_collection?: FilmRelatedCollection;
+    is_film_related_material_of?: FilmRelatedRecordReference[];
+    has_object_type?: FilmRelatedNamedResource[];
+    has_physical_characteristics?: FilmRelatedPhysicalCharacteristics[];
+    has_mediaresource?: FilmRelatedMediaResource;
+    has_webresource?: string[];
     has_event?: FilmRelatedEvent[];
     has_subject?: FilmRelatedNamedResource[];
-    has_material?: string[];
-    has_technique?: string[];
     has_note?: string[];
-    has_dimensions?: FilmRelatedDimension[];
-    has_resource_representation?: FilmRelatedAuthorityResource[];
-};
-
-export type FilmRelatedMaterialWrapper = {
-    '@timestamp'?: string;
-    handle: string;
-    url?: string;
-    kip?: string;
-    has_record?: FilmRelatedMaterialRecord;
-};
-
-export type FilmRelatedWorkHit = {
-    _source?: {
-        handle?: string;
-        related_material?: FilmRelatedMaterialWrapper[];
-    };
 };
 
 export type DisplayFilmRelatedMaterial = FilmRelatedMaterialRecord & {
-    '@timestamp'?: string;
     handle: string;
-    url?: string;
-    kip?: string;
 };
 
-const filmRelatedWorks = [
-  ...(metropolisFilmRelatedMaterialsMockup as unknown as FilmRelatedWorkHit[]),
-  ...(legacyFilmRelatedMaterialsMockup as unknown as FilmRelatedWorkHit[]),
-];
+export type FilmRelatedMaterialsResponse = {
+    materials: DisplayFilmRelatedMaterial[];
+};
 
-function normalizeHandle(handle: string): string {
-  return handle.trim().toLowerCase();
-}
+export function useFilmRelatedMaterials(workVariantId: () => string, enabled: () => boolean) {
+  return useAsyncData<DisplayFilmRelatedMaterial[]>(
+    () => `film-related-materials:${enabled() ? workVariantId() : ''}`,
+    async () => {
+      if (!enabled() || !workVariantId()) return [];
 
-function findFilmRelatedWorks(workVariantId: string): FilmRelatedWorkHit[] {
-  const normalizedWorkVariantId = normalizeHandle(workVariantId);
-  if (!normalizedWorkVariantId) return [];
-
-  return filmRelatedWorks.filter((item) =>
-    normalizeHandle(item._source?.handle || '') === normalizedWorkVariantId
+      const response: FilmRelatedMaterialsResponse = await $fetch(
+        `/api/film-related-materials/${workVariantId()}`
+      );
+      return response.materials;
+    },
+    { server: false, lazy: true, default: () => [] }
   );
-}
-
-export function getFilmRelatedMaterialsForWork(workVariantId: string): DisplayFilmRelatedMaterial[] {
-  const materialsByHandle = new Map<string, DisplayFilmRelatedMaterial>();
-
-  for (const work of findFilmRelatedWorks(workVariantId)) {
-    for (const material of work._source?.related_material || []) {
-      if (!material.handle) continue;
-      materialsByHandle.set(normalizeHandle(material.handle), {
-        ...material.has_record,
-        '@timestamp': material['@timestamp'],
-        handle: material.handle,
-        url: material.url,
-        kip: material.kip
-      });
-    }
-  }
-
-  return Array.from(materialsByHandle.values());
-}
-
-export function getFilmRelatedMaterialCountForWork(workVariantId: string): number {
-  return getFilmRelatedMaterialsForWork(workVariantId).length;
-}
-
-export function hasFilmRelatedMaterialsForWork(workVariantId: string): boolean {
-  return getFilmRelatedMaterialCountForWork(workVariantId) > 0;
 }

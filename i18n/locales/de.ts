@@ -111,14 +111,12 @@ const deBase = {
   "issuer": "Herausgeber",
   "issuerId": "ISIL",
   "sourceKey": "Quell-ID",
-  "inventoryNumber": "Inventarnummer",
   "dimensions": "Maße",
   "material": "Material",
   "technique": "Technik",
   "notes": "Hinweise",
   "contributors": "Beteiligte",
   "relatedWork": "Verknüpftes Werk",
-  "pidType": "PID-Typ",
   "build": {
     "linked": {
       "title": "efis für alle – Filme eindeutig identifiziert ",

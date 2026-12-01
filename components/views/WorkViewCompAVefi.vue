@@ -607,7 +607,7 @@
                                         role="region"
                                         aria-labelledby="film-related-materials-tab"
                                     >
-                                        <DetailFilmRelatedMaterialsComp :work-variant-id="workVariantHandle" />
+                                        <DetailFilmRelatedMaterialsComp :materials="filmRelatedMaterials" />
                                     </div>
                                 </div>
                             </div>
@@ -656,7 +656,7 @@ import type {
 import type { Part } from './WorkViewCompParts.vue';
 import { useLocalizedPlaceLabel } from '~/composables/useLocalizedPlaceLabel';
 import { getFacetIcon } from '~/models/interfaces/manual/IFacetIconMapping';
-import { getFilmRelatedMaterialCountForWork } from '~/composables/useFilmRelatedMaterials';
+import { useFilmRelatedMaterials } from '~/composables/useFilmRelatedMaterials';
 import { patchUserPreferences, readUserPreferences } from '~/utils/userPreferences';
 
 const { t } = useI18n();
@@ -756,9 +756,11 @@ const workVariantHandle = computed(() =>
     String(dataObject?.compound_record?._source?.handle || props.handle || '')
 );
 
-const filmRelatedMaterialCount = computed(() =>
-    props.enableFilmrelated ? getFilmRelatedMaterialCountForWork(workVariantHandle.value) : 0
+const { data: filmRelatedMaterials } = useFilmRelatedMaterials(
+    () => workVariantHandle.value,
+    () => props.enableFilmrelated
 );
+const filmRelatedMaterialCount = computed(() => filmRelatedMaterials.value.length);
 
 const hasFilmRelatedMaterials = computed(() => filmRelatedMaterialCount.value > 0);
 

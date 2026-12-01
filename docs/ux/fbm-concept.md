@@ -1,90 +1,96 @@
 # Filmbegleitende Materialien (FBM): Anpassungen am Bestand
 
-Stand: 2026-11-19. Arbeitsgrundlage für Issue #243 (FBM-01) und #244 (IMG-01). Die bestehende Darstellung (Liste, Filter, Karten, Reiter am Werk) ist mit den Fachexperten abgestimmt und bleibt die Grundlage. Dieses Dokument listet nur, was sich aus den neuen Beschlüssen, dem erweiterten Schema und dem neuen Mockup ergibt. Es trifft keine Produkt- oder Gestaltungsentscheidungen. Offene Punkte sind als **Offen** markiert.
+Stand: 2026-12-01. Arbeitsgrundlage für Issue #243 (FBM-01) und #244 (IMG-01). Die bestehende Darstellung (Liste, Filter, Karten, Reiter am Werk) ist mit den Fachexperten abgestimmt und bleibt die Grundlage.
+
+Regel: Umgesetzt werden nur Beschlüsse und Updates. Fehlt eine Definition oder ein Beschluss, wird das hier als **Offen** notiert und nicht aus dem Frontend heraus ergänzt, auch nicht vorläufig.
 
 ## 1. Quellen
 
-| Quelle | Stand |
+| Quelle | Stand / Rang |
 | --- | --- |
-| Issue #243, Update vom 2026-11-04 (Metadatenfachgruppe 2026-10-29) | Beschluss |
-| Protokollauszug "Suche und Darstellung filmbegleitender Materialien" | Beschluss / offen |
-| Mail der Deutschen Kinemathek: neues Mockup, Schema-Branch `film-related-materials-extension` | Mockup liegt dem Repo noch nicht vor |
+| Seite "Beschlüsse / Vorgaben AVefi+" | Export vom 2026-12-01. Maßgeblich bei Abweichungen |
+| Metadatenfachgruppe 2026-11-12 | Beschluss (Rollen, Provenance Event, Zugangsstatus) |
+| Issue #243, Updates vom 2026-11-04 und 2026-11-16 | Beschluss und Abgleich |
+| Seite "Filmbegl. Materialien JSON-Mockup" mit Fragenliste | Export vom 2026-12-01, inhaltlich älter. Abgehakte Antworten zur Orientierung |
+| av-efi-schema, Branch `film-related-materials-extension` | Commit vom 2026-11-12, nicht in `main` |
+| Mockup `avefi-mockup-2026-11-12.json` mit Transformationsdokumentation und Begleitmail der Deutschen Kinemathek | Stand 2026-11-12, siehe Abschnitt 4 |
 | Issue #244 (Bildcaching), Kommentar vom 2026-11-10 | Konzept |
-| Metadatenfachgruppe 2026-11-12 | Beschluss |
 
-Der Schema-Branch wurde über den Diff gegen `main` gelesen (`model.yaml`, `vocab.yaml`). Das neue Mockup wurde nicht geprüft.
+## 2. Umgesetzt
 
-## 2. Bestand
-
-- Reiter "Filmbegleitmaterialien" in `WorkViewCompAVefi.vue`, nur auf `/filmrel/:prefix/:id` (noindex, siehe `tests/unit/source-guards/route-seo.contract.spec.ts`).
-- `components/detail/FilmRelatedMaterialsComp.vue`: Suchfeld, Filter (Materialart, Datensatztyp, Institution), Sortierung, Paginierung, Karten mit Vorschaubild und Fallback.
-- `composables/useFilmRelatedMaterials.ts` importiert statisch Mockup-JSON. Es gibt kein Backend. `server/api/film-related-materials/[prefix]/[id].get.ts` wird von keiner Komponente aufgerufen.
-- `docs/components/FilmRelatedMaterialsComp.md` beschreibt noch ein Karussell und ein altes Mockup.
-
-## 3. Beschlüsse und Bestand
-
-| Beschluss | Bestand | Aufgabe |
-| --- | --- | --- |
-| Inventarnummer wird gespeichert, aber nicht angezeigt | `getListFacts` zeigt sie | Anzeige entfernen, Test ergänzen. Sie fließt auch in die Listensuche ein. **Offen:** ob sie dort durchsuchbar bleibt. |
-| Freitext ohne Normdaten-URI ist der Normalfall | Erfüllt | Gegen neues Schema prüfen. |
-| Vorschaubild optional, Fallback nötig | Erfüllt | Keine. |
-| Link nur auf die Landingpage des Datengebers | Erfüllt | **Offen:** Beschriftung "Datensatz öffnen" (Copy, Handbuch). |
-| Sammlung und Provenienz getrennt, Collection mit Notiz | Keine Darstellung | Ergänzen, sobald das Mockup vorliegt. |
-| Einfaches Provenance Event, verknüpft mit Provenance Activities (2026-11-12) | Keine Darstellung, nicht in den Mockups | Mit der Provenienz-Darstellung umsetzen. **Offen:** welche Angaben das Event trägt. |
-| Applicant und Patron ersetzen Commissioner; Sender und Addressee gehören zur Correspondence Activity (2026-11-12) | Keine Rollen in Darstellung und Mockups | Rollen erst darstellen, wenn Schema und Mockup sie enthalten. **Offen:** deutsche Rollenbezeichnungen. |
-| Physical Characteristics als wiederholbare Gruppen | Material, Technik, Maße als getrennte Zeilen | Auf Gruppen umstellen. **Offen:** Zusammenfassung mehrerer Gruppen auf der Karte. |
-| Zugangsstatus als Feld auch für FBM; ein eigenes, differenziertes Vokabular wird zurückgestellt (2026-11-12) | Nicht vorhanden, nicht in den Mockups | Darstellung analog Exemplar (`has_access_status`). **Offen:** Feldname im FBM-Schema und welche Werte bis zum eigenen Vokabular gelten. |
-| Kein Filter "Nur Materialien mit Bild", kein Ranking-Bonus | Nicht vorhanden | Nichts zu tun. |
-| FBM sind eigene Datensätze auf Exemplarebene | Reiter auf Werkebene | **Offen:** ob die Reiter-Position der Ebene entspricht. |
-
-Kleinere Befunde:
-
-- Objektkategorie (`avefi:Stills` usw.) und Typ (`Single Object`, `Set`) erscheinen als Rohwerte. Deutsche Bezeichnungen kommen aus Handbuch oder Fachgruppe, Werk/Manifestation/Exemplar-Terminologie beachten.
-- Die Oberfläche sagt "Filmbegleitmaterialien", Issues und Protokoll "filmbegleitende Materialien". **Offen:** einheitliche Schreibweise.
-- Alle Vorschaubilder eines Datensatzes laden gleichzeitig und direkt beim Datengeber. Das ist Thema von #244.
-
-## 4. Schema-Erweiterung
-
-Aus dem Diff gelesen:
-
-- `FilmRelatedMaterial` mit Pflichtfeldern `described_by`, `has_primary_title`, `type`.
-- Neu: `has_identifier`, `has_record_type`, `has_object_type`, `is_part_of_collection`, `has_webresource`, `has_mediaresource` (mit Rechteereignis), `is_part_of`, `has_subject`, `has_note`.
-- `PhysicalCharacteristics` mit `has_name`, `has_extent` (mehrfach), `has_material`, `has_technique`. Das Mockup enthält laut Mail 272 benannte Gruppen.
-- Neue Ereignisse `ProvenanceEvent` und `ProvenanceActivity`.
-
-Der Beschluss vom 2026-11-12 (Rollen Applicant, Patron, Sender, Addressee; einfaches Provenance Event; Zugangsstatus) ist in diesem Diff noch nicht geprüft.
-
-Folgen:
-
-1. Das TypeScript-Modell in `useFilmRelatedMaterials.ts` folgt dem alten Mockup (`has_object_category`, `has_dimensions`, `has_resource_representation`) und wird auf das neue Schema umgestellt.
-2. `has_mediaresource` und `has_webresource` beantworten vermutlich die Frage aus #243 nach Vorschaubild und Webressource. Mit der Fachgruppe bestätigen.
-3. Rechteangaben pro Mediendatei berühren die Lizenzanzeige (#149, geschlossen) und die Frage, ob ein Bild eingebettet werden darf.
-
-## 5. Arbeitspakete
-
-Unabhängig von offenen Beschlüssen:
-
-1. Inventarnummer von der Karte entfernen, Test ergänzen.
-2. `docs/components/FilmRelatedMaterialsComp.md` neu erzeugen.
-
-Mit neuem Mockup:
-
-3. Datenmodell auf das neue Schema umstellen, Mockup einbinden.
-4. Physical-Characteristics-Gruppen anzeigen.
-5. Sammlung (mit Notiz) und Provenienz getrennt anzeigen.
-
-Abhängig von Entscheidungen:
-
-6. Zugangsstatus anzeigen.
-7. Bildkomponente mit serverseitigem Caching (#244, neue Dependency `@nuxt/image` nötig).
-8. Beschriftungen für Objektarten und Typ.
+| Grundlage | Umsetzung |
+| --- | --- |
+| Erweitertes Schema, neues Mockup | Datenmodell umgestellt. Die Daten kommen über `/api/film-related-materials/[prefix]/[id]` aus dem Mockup, nicht mehr aus dem Browser-Bundle. Ein Backend gibt es weiterhin nicht. |
+| Inventarnummer wird als `LocalResource` aufgenommen, aber nicht angezeigt | Anzeige entfernt. |
+| 7 Objektkategorien; Konvolute/Sets und Einzelobjekte in eigenem Typ-Feld | `type` und `has_record_type` als Kennzeichen und Filter. |
+| Objekttyp als Freitext vollständig anzeigen (#243) | Eigene Zeile aus `has_object_type`. |
+| Material, Technik, Maße als wiederholbare Gruppen; vereinfachte Darstellung zulässig (#243) | Modell umgestellt. Die bisherigen drei Zeilen fassen die Werte aller Gruppen zusammen. |
+| Sammlung getrennt von Provenienz | Zeile "Sammlung" (vorhandener Schlüssel `Collection`) mit dem Namen. |
+| Zugangsstatus auch für FBM, wie bei Exemplaren (`has_access_status`) | Zeile "Status". Das Mockup enthält keinen Wert, abgedeckt nur durch Tests. |
+| Verlinkung nur zur Landingpage des Datengebers (`has_webresource`) | Link "Datensatz öffnen" nutzt `has_webresource`. Ohne Wert gibt es keinen Link. |
+| `MediaResource` mit Webressource und Alternativtext | Vorschau und Alternativtext aus `has_mediaresource`; ohne Mediendatei der bestehende Platzhalter. |
+| Filter nach Institution | Gruppiert nach ISIL, weil die Daten den Namen unterschiedlich schreiben. |
+| Kein Filter "Nur Materialien mit Bild", kein Ranking-Bonus, kein Audio/Video | Nicht vorhanden. |
 
 Die Suche bleibt bis zum Konzepttermin (Dezember/Januar) unverändert: keine Änderung an `searchConfig_avefi.ts` oder `InstantSearchTemplateAVefi.vue`.
 
-## 6. Fragen an Fachgruppe und Team
+Mit dem Wechsel entfallen die alten Mockups in der Darstellung, einschließlich der beiden Testwerke aus `filmrelated_materials_mockup_06052026.json`, und die Angabe "PID-Typ" (nicht Teil des Schemas).
 
-1. Welches Feld trägt den Zugangsstatus bei FBM, und welche Werte gelten, solange das eigene Vokabular zurückgestellt ist?
-2. Gelten `has_mediaresource` als Vorschau und `has_webresource` als Webressource?
-3. Welche deutschen Bezeichnungen gelten für die sieben Objektkategorien und für Konvolut/Set/Einzelobjekt?
-4. Gibt es Testdaten mit echten Bildlinks (Picsum reicht für Layout, nicht für Fehlerfälle)?
-5. Welche deutschen Bezeichnungen gelten für Applicant, Patron, Sender und Addressee, und welche Angaben trägt das Provenance Event?
+## 3. Widersprüche
+
+- **Notiz zur Sammlung:** #243 (2026-11-04) nennt ein vorläufiges Note-Feld bei Collection. Die Beschlussseite beschreibt ein "einfaches Textfeld mit webresource". Der Schema-Branch hat für `Collection` nur `has_name` und `has_webresource`.
+- **Mediendateien:** Beschlossen sind nur Mediendateien mit Webressource, Rechteangabe und Landingpage. Im Mockup haben von 1.201 Mediendateien 1.070 keine Rechteangabe und 915 keine Landingpage. **Offen:** ob das eine Vorgabe für die Datenannahme ist oder ob das Frontend solche Mediendateien ausblenden muss. Derzeit zeigt es sie an.
+- **Zugangsstatus-Vokabular:** Beschlossen ist ein Feld ohne eigenes differenziertes Vokabular. Der Schema-Branch gibt `has_access_status` den Wertebereich `ItemAccessStatusEnum` der Exemplare. Mit der Fachgruppe bestätigen.
+- **Inventarnummer als Titel:** Laut Transformationsdokumentation dient bei 10 Datensätzen ohne verwendbaren Titel die Inventar- bzw. Objektnummer als `SuppliedDevisedTitle` (bestätigt, alle aus dem Testexport "Lost Objects"). Damit wird sie dort angezeigt, obwohl die Inventarnummer nicht im Frontend erscheinen soll. Das Frontend zeigt den gelieferten Titel unverändert. In den Daten oder per Beschluss zu klären.
+
+## 4. Mockup und Schema
+
+- 2.138 `FilmRelatedMaterial` und ein `WorkVariant`: die bisherigen Metropolis-Datensätze (1.090), ans neue Schema angepasst, und 1.048 Datensätze aus "Lost Objects", einem Testexport aus dem SDK-Filmarchiv.
+- Bei der Transformation nicht übernommen: 831 weitere Bildverweise, weil das Modell je Material nur eine `MediaResource` mit einer `has_webresource` erlaubt; 103 Maße ohne gültige Einheit, Dimension oder Zahl; 11 Genauigkeitsangaben wie "mindestens". Zehn Erzeugerrollen wurden als `Creator` übernommen. Die Darstellung dieser Daten lässt sich mit dem Mockup nicht beurteilen.
+- Die bisherige Anzeige mehrerer Vorschaubilder je Material entfällt mit dem neuen Modell. **Offen:** ob ein Material mehrere Mediendateien haben soll.
+- Die Bildlinks sind nicht erreichbarkeitsgeprüft (Zeitüberschreitung bei der Stichprobe laut Mail und Dokumentation).
+- Größe und Prüfsumme der vorliegenden Datei weichen von der Transformationsdokumentation ab, auch nach Bereinigung der Zeilenenden. **Offen:** ob es die dokumentierte Fassung ist.
+- Nicht enthalten: Zugangsstatus, Provenance Event, Notiz oder Link zur Sammlung.
+- Vorschaubilder sind Picsum-Platzhalter. Der Browser lädt sie direkt beim externen Dienst (#244).
+- Die Deutsche Kinemathek (`DE-MUS-407010`) kommt mit Bindestrich (Metropolis) und mit Gedankenstrich ("Lost Objects") vor. Der Filter zeigt die zuerst vorkommende Schreibweise, die Karten zeigen den gelieferten Wert.
+- Datensätze erscheinen teils mehrfach unter verschiedenen Institutionen mit gleicher Quell-ID, dabei teils mit abweichendem Ereignisjahr (z. B. "Arbeiter und Söhne": ohne Jahr bei der Deutschen Kinemathek, 2026 beim Filmmuseum). Vermutlich Testdaten; mit der Deutschen Kinemathek klären, bevor daran Darstellung oder Sortierung beurteilt wird.
+- Der Schema-Branch lag am 2026-12-01 51 Commits hinter `main`. Das TypeScript-Modell in `composables/useFilmRelatedMaterials.ts` ist von Hand daraus abgeleitet.
+
+## 5. Offen: Definition oder Beschluss fehlt
+
+### Darstellung
+
+1. **Merkmalsgruppen:** Wie werden mehrere Gruppen auf der Karte dargestellt, und gibt es eine ausführliche Detailansicht? Solange das offen ist, sind Gruppenname (`has_name`), Gruppennotiz (`has_note`) und die Zuordnung der Werte zu einer Gruppe nicht sichtbar.
+2. **Doppelte Angaben bei Material und Technik:** "ggf. im Frontend behandeln" ist nicht definiert. Im Mockup kommt derselbe Wert in keinem Datensatz in beiden Feldern vor.
+3. **Rechte an Mediendateien:** Anzeige von `has_rights_statement` und Rechteinhabern (`has_event`) ist nicht definiert; beides wird nicht angezeigt (#149, #244).
+4. **Sammlung:** Wird `has_webresource` verlinkt? Wird Sammlung eine eigene Ebene mit PID?
+5. **Provenienz:** Eigene Darstellung und Angaben des Provenance Event sind nicht definiert. Ereignisse liefen durch die allgemeine Ereigniszeile; ungeprüft, weil das Mockup keines enthält.
+6. **Zugangsstatus:** Gilt "wie bei Items" auch für den Hinweis bei `Removed`?
+7. **Markierung "Ohne Metadaten":** Laut Fragenliste gewollt. Kriterium, Wortlaut und Ort fehlen. Nicht umgesetzt.
+8. **Weitere Schemafelder:** Alternativtitel (im Mockup vorhanden) und alternative Namen werden nicht angezeigt. Bei mehreren `is_part_of` (5 Datensätze) erscheint wie bisher nur ein übergeordneter Titel.
+9. **Verschachtelung:** Maximale Tiefe und Darstellung geschachtelter Konvolute.
+10. **Repräsentatives Bild und Anzeigereihenfolge** für Werk und Konvolut.
+11. **Fehlender Alternativtext:** Umgang ist nicht definiert; das Bild erhält dann ein leeres `alt`. Im Mockup haben alle Mediendateien einen Alternativtext.
+12. **Reiter am Werk:** FBM sind eigene Datensätze auf Exemplarebene. Entspricht die Position der Ebene?
+13. **Laden und Fehler:** Nicht definiert. Bis die Daten da sind und bei einem Fehler erscheint der Reiter nicht. Ob ein Deep Link auf `#film-related-materials` danach noch anspringt, ist ungeprüft.
+
+### Begriffe und Beschriftungen
+
+14. **Rohwerte:** Fehlende Übersetzungen werden nicht über das Frontend ausgeglichen. In den vorhandenen Meldungen fehlen am 2026-12-01 Einträge für Objektkategorien, Datensatzart, Dimensionen, Einheiten, die Rollen `Author` und `Printer`, `ManufactureEvent`, `LocalResource` und `has_object_type`. Der FBM-Branch des Schemas enthält davon die Bezeichnungen für Objektkategorien, Datensatzart, Dimensionen, Einheiten, beide Rollen und den Objekttyp (z. B. "Plakate", "Objektgruppe"; die Beschlüsse sprechen von "Konvolute/Sets"). Ein Merge allein reicht nicht: Auch im Branch enthält `project/typescript/locale_messages.json` keinen der stichprobenartig geprüften FBM-Einträge, weil nur `model.yaml` und `vocab.yaml` geändert wurden. **Rückgabe an das Schema-Team:** Branch mergen, abgeleitete Dateien neu erzeugen, fehlende deutsche Bezeichnungen ergänzen und prüfen, ob die Datei auch einen Eintrag für das Feld `has_object_type` liefert. Danach genügt im Frontend die Aktualisierung der Datei.
+    Abgleich am 2026-12-01: `main` (Schema-Version 2.0) enthält keine FBM-Klassen und keine zusätzlichen deutschen Bezeichnungen für FBM-Werte. Nur der FBM-Branch hat Bezeichnungen für Objektkategorien, Datensatzart, Dimensionen, Einheiten sowie die Rollen `Author` und `Printer`. In beiden fehlen deutsche Bezeichnungen für `ManufactureEvent`, `PublicationEvent` und `LocalResource`, im Branch außerdem für `ProvenanceEvent` und `ProvenanceActivity`. Zu klären: `Creator` hat im Branch zwei Bezeichnungen ("Autor/Schöpfer", "Urheber/Schöpfer"); die Einheit `Number` heißt dort "Nummer", im Mockup steht sie bei Zählwerten.
+15. Beschriftung "Datensatz öffnen" (Copy, Handbuch).
+16. "Filmbegleitmaterialien" (Oberfläche) oder "filmbegleitende Materialien" (Issues, Beschlüsse).
+
+Regel für Übersetzungen: Die Karten schlagen Schema-Werte in den vorhandenen Meldungen nach. Neue Schlüssel werden dafür im Frontend nicht angelegt. Ohne Eintrag erscheint der gelieferte Wert. Das gilt auch für die Beschriftung der Zeile zu `has_object_type`, die deshalb den Feldnamen zeigt.
+
+### Suche, Sortierung, Daten
+
+17. **Durchsuchbare Felder:** Die Listensuche deckt nur die Nachfolger der bisher durchsuchten Felder ab, einschließlich Inventarnummer. Objekttyp, Sammlung sowie Gruppenname und -notiz sind nicht durchsuchbar. **Offen:** welche Felder durchsuchbar sein sollen und ob die Inventarnummer dazugehört.
+18. **Sortierung "neueste/älteste":** Grundlage ist nicht definiert. Das Mockup hat keinen Zeitstempel wie die alten Mockups, daher greift die bisherige Ersatzregel (Jahr des ersten datierten Ereignisses). `described_by.last_modified` wird nicht genutzt.
+19. **Bilder:** Caching, Verhalten bei defekten Links, Dateiformate und eigene Thumbnails (#244). Ein Thumbnail-Feld gibt es vorerst nicht.
+20. Facetten, FBM in der Suche und Export: gemäß Fragenliste noch offen.
+
+## 6. Weitere Arbeitspakete
+
+- Bildkomponente mit serverseitigem Caching (#244, neue Dependency `@nuxt/image` nötig).
+- Alte Mockup-Dateien unter `assets/data/` entfernen, wenn sie nicht mehr gebraucht werden.

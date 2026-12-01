@@ -5,7 +5,15 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import WorkViewCompAVefi from '~/components/views/WorkViewCompAVefi.vue';
 import ManifestationListComp from '~/components/detail/ManifestationListComp.vue';
 import ItemListNewComp from '~/components/detail/ItemListNewComp.vue';
-import { getFilmRelatedMaterialCountForWork } from '~/composables/useFilmRelatedMaterials';
+
+vi.mock('~/composables/useFilmRelatedMaterials', async () => {
+  const { ref } = await import('vue');
+  return {
+    useFilmRelatedMaterials: (_workVariantId: () => string, enabled: () => boolean) => ({
+      data: ref(enabled() ? [{ handle: 'fbm-1' }, { handle: 'fbm-2' }] : []),
+    }),
+  };
+});
 
 // Mirrors WorkViewCompAVefi's own local `WorkNavigationItem` type (not
 // exported from the component) and the subset of its script-setup state
@@ -321,11 +329,8 @@ describe('WorkViewCompAVefi interaction contracts', () => {
     expect(wrapper.find('#manifestations > div > aside').exists()).toBe(false);
   });
 
-  test('renders DaisyUI tabs including film-related materials for the legacy mock work variant', async () => {
-    const model = buildModelWithManifestations();
-    model.compound_record._source.handle = '21.11155/67A5228A-7C57-4EEA-A75B-2FD499D642FA';
-
-    const wrapper = mountComponent(model, '', true);
+  test('renders DaisyUI tabs including film-related materials', async () => {
+    const wrapper = mountComponent(buildModelWithManifestations(), '', true);
     await flushPromises();
 
     expect(wrapper.find('.tabs.tabs-lift').exists()).toBe(true);
@@ -333,10 +338,9 @@ describe('WorkViewCompAVefi interaction contracts', () => {
     expect(wrapper.get('#manifestations-panel').classes()).toContain('level-stripe--manifestation');
     expect(wrapper.get('#manifestations-panel').classes()).not.toContain('border-manifestation');
     expect(wrapper.get('#film-related-materials-tab').attributes('type')).toBe('radio');
-    expect(wrapper.get('#film-related-materials-tab').attributes('aria-label')).toBe('filmRelatedMaterials (4)');
+    expect(wrapper.get('#film-related-materials-tab').attributes('aria-label')).toBe('filmRelatedMaterials (2)');
     expect(wrapper.get('#film-related-materials-panel').classes()).toContain('level-stripe--film-related-materials');
     expect(wrapper.get('#film-related-materials-panel').classes()).not.toContain('border-film-related-materials');
-    expect(getFilmRelatedMaterialCountForWork('21.11155/67A5228A-7C57-4EEA-A75B-2FD499D642FA')).toBe(4);
   });
 
   test('filters manifestations/items based on selected suggestion', async () => {
