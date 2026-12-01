@@ -41,18 +41,15 @@ export function createAuthService(options: AuthServiceOptions) {
   const isAuthenticated = computed(() => !!session.value);
   /** The reported session duration has run out; only the next user activity can renew it. */
   const sessionExpired = ref(false);
-  let refreshInFlight = false;
+  let refreshRequest: Promise<void> | null = null;
+  let recoveryRequest: Promise<void> | null = null;
 
   const sync = options.browser
     ? createSessionSync({
       storage: options.browser.storage,
       events: options.browser.events,
       now,
-      onSession: (next) => {
-        session.value = next;
-        sessionExpired.value = isSessionExpired(next, now() / 1000);
-        keeper?.scheduleCheck();
-      },
+      onRemoteSession: () => syncSession(),
       onLogout: () => {
         session.value = null;
         keeper?.stop();
@@ -63,7 +60,8 @@ export function createAuthService(options: AuthServiceOptions) {
 
   const keeper = options.browser
     ? createSessionKeeper({
-      check: () => getSession(),
+      // Without a session a check is only scheduled to retry an interrupted request.
+      check: () => session.value ? getSession() : startCheck(),
       refresh: () => refreshSession(),
       hasSession: () => !!session.value,
       deadline: () => session.value?.expiresAtLocal ?? null,
@@ -72,9 +70,13 @@ export function createAuthService(options: AuthServiceOptions) {
     })
     : null;
 
-  function setSession(next: AuthSession | null) {
+  function applySession(next: AuthSession | null) {
     session.value = next;
     sessionExpired.value = isSessionExpired(next, now() / 1000);
+  }
+
+  function setSession(next: AuthSession | null) {
+    applySession(next);
     sync?.persist(next);
     if (!next) {
       client.forgetCsrfToken();
@@ -105,13 +107,14 @@ export function createAuthService(options: AuthServiceOptions) {
     const wasAuthenticated = !!session.value;
     try {
       const next = normalizeSession(await client.getSession(), now() / 1000);
-      if (!next && wasAuthenticated) {
-        // An expired access token is reported as logged out although the refresh token may still
-        // be valid; the next user activity decides whether the session can be renewed.
-        markExpired();
-      } else {
+      if (next) {
         setSession(next);
         keeper?.scheduleCheck();
+      } else if (wasAuthenticated) {
+        // An expired access token is reported as logged out although the refresh token may still
+        // be valid; the next user activity decides whether the session can be renewed. For the
+        // same reason a status check never removes the stored marker.
+        markExpired();
       }
     } catch (e) {
       log('Error fetching session', e);
@@ -121,59 +124,88 @@ export function createAuthService(options: AuthServiceOptions) {
         keeper?.scheduleCheck(RETRY_AFTER_ERROR_MS);
       } else if (wasAuthenticated) {
         markExpired();
-      } else {
-        setSession(null);
       }
     } finally {
       loading.value = false;
     }
   }
 
-  /** Extends the session; run on user activity after the deadline. */
-  async function refreshSession() {
-    if (!session.value || refreshInFlight) {
-      return;
+  /**
+   * Reads the session another tab has stored. It neither refreshes nor writes the marker:
+   * writing would notify the other tab again and the two would keep triggering each other.
+   */
+  async function syncSession() {
+    try {
+      const next = normalizeSession(await client.getSession(), now() / 1000);
+      if (next) {
+        applySession(next);
+        keeper?.scheduleCheck();
+      }
+    } catch (e) {
+      log('Error syncing session', e);
     }
-    refreshInFlight = true;
+  }
+
+  async function requestRefresh() {
     try {
       const next = normalizeSession(await client.refresh(), now() / 1000);
       if (next) {
         setSession(next);
         keeper?.scheduleCheck();
-      } else {
-        endSession();
+        return;
       }
     } catch (e) {
       log('Error refreshing session', e);
-      if (isSessionRejected(e)) {
-        endSession();
-      } else {
+      if (!isSessionRejected(e)) {
         // Transient failure: keep local state and check again later.
         keeper?.scheduleCheck(RETRY_AFTER_ERROR_MS);
+        return;
       }
-    } finally {
-      refreshInFlight = false;
+    }
+    if (session.value) {
+      endSession();
+    } else {
+      setSession(null);
+    }
+  }
+
+  /** Concurrent callers share one request, so that a refresh token is never used twice. */
+  function renewSession() {
+    refreshRequest ??= requestRefresh().finally(() => {
+      refreshRequest = null;
+    });
+    return refreshRequest;
+  }
+
+  /** Extends the session; run on user activity after the deadline. */
+  async function refreshSession() {
+    if (session.value) {
+      await renewSession();
+    }
+  }
+
+  async function checkAndRenew() {
+    await getSession();
+    if (!session.value || sessionExpired.value) {
+      await renewSession();
     }
   }
 
   /**
-   * Route-guard entry: a visitor whose access token has expired is not logged out while the refresh
-   * token is still valid, so a status check that finds no session is followed by one refresh.
+   * Entry for route guards and reloads: a visitor whose access token has expired is not logged out
+   * while the refresh token is still valid, so a status check that finds no valid session is
+   * followed by one refresh.
    */
-  async function recoverSession() {
-    await getSession();
-    if (session.value) {
-      return;
-    }
-    try {
-      const next = normalizeSession(await client.refresh(), now() / 1000);
-      if (next) {
-        setSession(next);
-        keeper?.scheduleCheck();
-      }
-    } catch (e) {
-      log('No session to recover', e);
-    }
+  function recoverSession() {
+    recoveryRequest ??= checkAndRenew().finally(() => {
+      recoveryRequest = null;
+    });
+    return recoveryRequest;
+  }
+
+  /** Only a browser that had a session may renew one; other visitors get the read-only check. */
+  function startCheck() {
+    return sync?.hasMarker() ? recoverSession() : getSession();
   }
 
   async function signOut() {
@@ -194,20 +226,16 @@ export function createAuthService(options: AuthServiceOptions) {
     options.redirect(options.signInUrl);
   }
 
-  /** Restores the persisted session, even past its deadline, and follows changes made in other tabs. */
+  /** Cleans up data stored by earlier versions and follows changes made in other tabs. */
   function init() {
-    const restored = sync?.restore();
-    if (restored) {
-      session.value = restored;
-      sessionExpired.value = isSessionExpired(restored, now() / 1000);
-    }
+    sync?.removeLegacySession();
     sync?.listen();
   }
 
-  /** A reload counts as user activity: a persisted session past its deadline is renewed right away. */
+  /** A reload counts as user activity: an expired session is renewed right away. */
   function startSessionPolling() {
     keeper?.start();
-    return sessionExpired.value ? refreshSession() : getSession();
+    return startCheck();
   }
 
   function stopSessionPolling() {
