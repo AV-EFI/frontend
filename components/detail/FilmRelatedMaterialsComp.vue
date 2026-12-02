@@ -175,6 +175,13 @@
                             <dd class="mt-1 truncate text-sm leading-5 text-base-content" :title="fact.value">
                                 {{ fact.value }}
                             </dd>
+                            <dd
+                                v-if="fact.untranslated?.length"
+                                class="mt-1 text-[11px] italic leading-4 text-base-content/70"
+                                data-testid="untranslated-hint"
+                            >
+                                {{ $t('vocab.untranslated') }}: {{ fact.untranslated.join(', ') }}
+                            </dd>
                         </div>
                     </dl>
 
@@ -278,6 +285,7 @@ type DisplayRow = {
     label: string;
     value: string;
     icon: string;
+    untranslated?: string[];
 };
 
 type MaterialListEntry = {
@@ -418,9 +426,13 @@ function getLandingPageHref(material: DisplayFilmRelatedMaterial): string | unde
     return material.has_webresource?.map((url) => safeHref(url)).find(Boolean);
 }
 
-// Looks the value up in the existing messages; without an entry it stays as delivered.
-function translateValue(value: string | undefined): string | undefined {
-    return value ? t(value) : undefined;
+// Looks the value up in the existing messages; without an entry it stays as delivered
+// and is reported to `untranslated`, so the gap in the schema messages stays visible.
+function translateValue(value: string | undefined, untranslated?: string[]): string | undefined {
+    if (!value) return undefined;
+    const translated = t(value);
+    if (translated === value) untranslated?.push(value);
+    return translated;
 }
 
 function compactJoin(values: Array<string | undefined>): string {
@@ -433,21 +445,21 @@ function uniqueSorted(values: string[]): string[] {
     );
 }
 
-function getAuthorityIds(resources: FilmRelatedAuthorityResource[] | undefined): string {
+function getAuthorityIds(resources: FilmRelatedAuthorityResource[] | undefined, untranslated?: string[]): string {
     return compactJoin((resources || []).map((resource) =>
         resource.category && resource.id
-            ? `${t(resource.category)}: ${resource.id}`
+            ? `${translateValue(resource.category, untranslated)}: ${resource.id}`
             : resource.id
     ));
 }
 
-function getEventSummary(material: DisplayFilmRelatedMaterial): string {
+function getEventSummary(material: DisplayFilmRelatedMaterial, untranslated?: string[]): string {
     const events = material.has_event || [];
     const values = events.flatMap((event) => [
-        translateValue(event.category),
+        translateValue(event.category, untranslated),
         event.has_date,
         ...(event.located_in || []).map((location) => {
-            const authorityIds = getAuthorityIds(location.same_as);
+            const authorityIds = getAuthorityIds(location.same_as, untranslated);
             return authorityIds && location.has_name
                 ? `${location.has_name} (${authorityIds})`
                 : location.has_name;
@@ -456,10 +468,10 @@ function getEventSummary(material: DisplayFilmRelatedMaterial): string {
     return compactJoin(values);
 }
 
-function getActivitySummary(material: DisplayFilmRelatedMaterial): string {
+function getActivitySummary(material: DisplayFilmRelatedMaterial, untranslated?: string[]): string {
     const activities = (material.has_event || []).flatMap((event) => event.has_activity || []);
     const values = activities.map((activity) => {
-        const role = translateValue(activity.type);
+        const role = translateValue(activity.type, untranslated);
         const agents = compactJoin((activity.has_agent || []).map((agent) => agent.has_name));
         if (role && agents) return `${role}: ${agents}`;
         return role || agents || undefined;
@@ -480,11 +492,11 @@ function getPhysicalNames(material: DisplayFilmRelatedMaterial, key: 'has_materi
     return compactJoin(getPhysicalValues(material, key).map((resource) => resource.has_name));
 }
 
-function getDimensionsSummary(material: DisplayFilmRelatedMaterial): string {
+function getDimensionsSummary(material: DisplayFilmRelatedMaterial, untranslated?: string[]): string {
     const values = getPhysicalValues(material, 'has_extent').map((extent) => {
-        const dimension = translateValue(extent.has_dimension);
-        const value = compactJoin([extent.has_value, translateValue(extent.has_unit)]);
-        const precision = extent.has_precision ? `~${t(extent.has_precision)}` : undefined;
+        const dimension = translateValue(extent.has_dimension, untranslated);
+        const value = compactJoin([extent.has_value, translateValue(extent.has_unit, untranslated)]);
+        const precision = extent.has_precision ? `~${translateValue(extent.has_precision, untranslated)}` : undefined;
         const valueWithPrecision = compactJoin([value, precision]);
         if (dimension && valueWithPrecision) return `${dimension}: ${valueWithPrecision}`;
         return dimension || valueWithPrecision || undefined;
@@ -492,30 +504,40 @@ function getDimensionsSummary(material: DisplayFilmRelatedMaterial): string {
     return compactJoin(values);
 }
 
-function getRelatedWorkIds(material: DisplayFilmRelatedMaterial): string {
+function getRelatedWorkIds(material: DisplayFilmRelatedMaterial, untranslated?: string[]): string {
     return getAuthorityIds((material.is_film_related_material_of || []).flatMap((work) =>
         (work.has_identifier || []).filter((identifier) => identifier.category === 'avefi:AVefiResource')
-    ));
+    ), untranslated);
 }
 
 // The inventory number is a LocalResource in has_identifier. By decision it is
 // not displayed.
 function getListFacts(material: DisplayFilmRelatedMaterial): DisplayRow[] {
+    const row = (
+        label: string,
+        icon: string,
+        getValue: (untranslated: string[]) => string,
+    ): DisplayRow => {
+        const untranslated: string[] = [];
+        return { label, icon, value: getValue(untranslated), untranslated: Array.from(new Set(untranslated)) };
+    };
+
     return [
-        { label: t('issuer'), value: material.described_by?.has_issuer_name || '', icon: getFacetIcon('has_issuer_name') },
-        { label: t('issuerId'), value: material.described_by?.has_issuer_id || '', icon: 'tabler:fingerprint' },
-        { label: t('sourceKey'), value: compactJoin(material.described_by?.has_source_key || []), icon: 'tabler:key' },
-        { label: t('has_access_status'), value: material.has_access_status ? t(material.has_access_status) : '', icon: getFacetIcon('has_access_status') },
-        { label: t('has_object_type'), value: compactJoin((material.has_object_type || []).map((type) => type.has_name)), icon: 'tabler:category' },
-        { label: t('Collection'), value: material.is_part_of_collection?.has_name || '', icon: 'tabler:folders' },
-        { label: t('event'), value: getEventSummary(material), icon: getFacetIcon('has_record.has_event') },
-        { label: t('contributors'), value: getActivitySummary(material), icon: 'tabler:users-group' },
-        { label: t('material'), value: getPhysicalNames(material, 'has_material'), icon: 'tabler:box' },
-        { label: t('technique'), value: getPhysicalNames(material, 'has_technique'), icon: 'tabler:tools' },
-        { label: t('dimensions'), value: getDimensionsSummary(material), icon: getFacetIcon('has_extent_has_value') },
-        { label: t('notes'), value: compactJoin(material.has_note || []), icon: 'tabler:notes' },
-        { label: t('relatedWork'), value: getRelatedWorkIds(material), icon: 'tabler:link' },
-    ].filter((row) => row.value);
+        row(t('issuer'), getFacetIcon('has_issuer_name'), () => material.described_by?.has_issuer_name || ''),
+        row(t('issuerId'), 'tabler:fingerprint', () => material.described_by?.has_issuer_id || ''),
+        row(t('sourceKey'), 'tabler:key', () => compactJoin(material.described_by?.has_source_key || [])),
+        row(t('has_access_status'), getFacetIcon('has_access_status'), (untranslated) =>
+            translateValue(material.has_access_status, untranslated) || ''),
+        row(t('has_object_type'), 'tabler:category', () => compactJoin((material.has_object_type || []).map((type) => type.has_name))),
+        row(t('Collection'), 'tabler:folders', () => material.is_part_of_collection?.has_name || ''),
+        row(t('event'), getFacetIcon('has_record.has_event'), (untranslated) => getEventSummary(material, untranslated)),
+        row(t('contributors'), 'tabler:users-group', (untranslated) => getActivitySummary(material, untranslated)),
+        row(t('material'), 'tabler:box', () => getPhysicalNames(material, 'has_material')),
+        row(t('technique'), 'tabler:tools', () => getPhysicalNames(material, 'has_technique')),
+        row(t('dimensions'), getFacetIcon('has_extent_has_value'), (untranslated) => getDimensionsSummary(material, untranslated)),
+        row(t('notes'), 'tabler:notes', () => compactJoin(material.has_note || [])),
+        row(t('relatedWork'), 'tabler:link', (untranslated) => getRelatedWorkIds(material, untranslated)),
+    ].filter((entry) => entry.value);
 }
 
 function getSubjectNames(material: DisplayFilmRelatedMaterial): string {

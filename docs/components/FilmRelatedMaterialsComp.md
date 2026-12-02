@@ -21,6 +21,7 @@ Written from the source on 2026-12-01. Verify behavior against the source compon
 - List with search, filters (material type, record type, institution by ISIL), sorting and pagination.
 - Each card shows the media file or a placeholder, record type and category, title, parent title, a list of facts and the subjects.
 - The inventory number is not displayed.
+- Schema values without a message (access status, event, role, dimension, unit, precision, authority category) stay as delivered. The fact row then names them under the existing label `vocab.untranslated`, so gaps in the schema messages stay visible. Free-text names (object type, material, technique, collection) are data, not schema values, and are not marked.
 - The external link points to the data provider's `has_webresource`. Media file and link URLs pass through `safeHref`.
 
 ## Emits
