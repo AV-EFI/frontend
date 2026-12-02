@@ -84,7 +84,7 @@ module.exports = {
         work: '#F3E2B8',
         manifestation: '#E8D39E',
         item: '#DDC48B',
-        'film-related-materials': '#4F7F78',
+        'film-related-materials': '#6F5A7A',
         'film-related-materials-content': '#ffffff',
       },
     },

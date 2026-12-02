@@ -13,7 +13,10 @@
                     {{ $t('filmRelatedMaterialsBrowserDescription') }}
                 </p>
             </div>
-            <span class="badge badge-outline">{{ totalMaterials }}</span>
+            <span class="badge badge-sm badge-film-related-materials inline-flex h-5 items-center gap-1.5 px-2 text-xs font-semibold leading-none">
+                <Icon name="tabler:archive" class="icon-inline icon-level" aria-hidden="true" />
+                {{ totalMaterials }}
+            </span>
         </header>
 
         <div class="film-material-controls mt-4">
@@ -113,7 +116,7 @@
             <div
                 v-for="entry in paginatedMaterials"
                 :key="entry.material.handle"
-                class="grid gap-3 rounded-md border border-base-300 bg-base-100 p-4 sm:grid-cols-[6rem_minmax(0,1fr)_auto]"
+                class="level-stripe level-stripe--film-related-materials grid gap-3 rounded-md border border-base-300 bg-base-100 p-4 sm:grid-cols-[6rem_minmax(0,1fr)_auto]"
                 role="listitem"
                 :aria-labelledby="getMaterialDomId(entry.material)"
             >
@@ -262,6 +265,7 @@
 
 <script setup lang="ts">
 import { safeHref } from '~/utils/safeUrl';
+import { getFacetIcon } from '~/models/interfaces/manual/IFacetIconMapping';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type {
@@ -498,17 +502,17 @@ function getRelatedWorkIds(material: DisplayFilmRelatedMaterial): string {
 // not displayed.
 function getListFacts(material: DisplayFilmRelatedMaterial): DisplayRow[] {
     return [
-        { label: t('issuer'), value: material.described_by?.has_issuer_name || '', icon: 'tabler:building-bank' },
+        { label: t('issuer'), value: material.described_by?.has_issuer_name || '', icon: getFacetIcon('has_issuer_name') },
         { label: t('issuerId'), value: material.described_by?.has_issuer_id || '', icon: 'tabler:fingerprint' },
         { label: t('sourceKey'), value: compactJoin(material.described_by?.has_source_key || []), icon: 'tabler:key' },
-        { label: t('has_access_status'), value: material.has_access_status ? t(material.has_access_status) : '', icon: 'tabler:lock-open' },
+        { label: t('has_access_status'), value: material.has_access_status ? t(material.has_access_status) : '', icon: getFacetIcon('has_access_status') },
         { label: t('has_object_type'), value: compactJoin((material.has_object_type || []).map((type) => type.has_name)), icon: 'tabler:category' },
         { label: t('Collection'), value: material.is_part_of_collection?.has_name || '', icon: 'tabler:folders' },
-        { label: t('event'), value: getEventSummary(material), icon: 'tabler:calendar-event' },
+        { label: t('event'), value: getEventSummary(material), icon: getFacetIcon('has_record.has_event') },
         { label: t('contributors'), value: getActivitySummary(material), icon: 'tabler:users-group' },
         { label: t('material'), value: getPhysicalNames(material, 'has_material'), icon: 'tabler:box' },
         { label: t('technique'), value: getPhysicalNames(material, 'has_technique'), icon: 'tabler:tools' },
-        { label: t('dimensions'), value: getDimensionsSummary(material), icon: 'tabler:ruler-2' },
+        { label: t('dimensions'), value: getDimensionsSummary(material), icon: getFacetIcon('has_extent_has_value') },
         { label: t('notes'), value: compactJoin(material.has_note || []), icon: 'tabler:notes' },
         { label: t('relatedWork'), value: getRelatedWorkIds(material), icon: 'tabler:link' },
     ].filter((row) => row.value);
