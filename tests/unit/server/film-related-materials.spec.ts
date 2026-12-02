@@ -1,9 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { getFilmRelatedMaterialsForWork } from '~/server/utils/filmRelatedMaterials';
+import mockup from '~/server/assets/avefi-mockup-2026-11-12.json';
+import { type MockupEntry, selectFilmRelatedMaterials } from '~/server/utils/filmRelatedMaterials';
 
 const METROPOLIS = '21.11155/A37FAC2F-2527-4DFE-94FB-5C18D2569406';
 
-describe('getFilmRelatedMaterialsForWork', () => {
+const getFilmRelatedMaterialsForWork = (workVariantId: string) =>
+  selectFilmRelatedMaterials(mockup as unknown as MockupEntry[], workVariantId);
+
+describe('selectFilmRelatedMaterials', () => {
   test('returns the materials related to a work, keyed by their own PID', () => {
     const materials = getFilmRelatedMaterialsForWork(METROPOLIS);
 

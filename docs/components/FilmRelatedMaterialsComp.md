@@ -10,7 +10,7 @@ Written from the source on 2026-12-01. Verify behavior against the source compon
 
 ## Data Flow
 
-`WorkViewCompAVefi.vue` loads the materials with `useFilmRelatedMaterials` (client only, only when `enableFilmrelated` is set) from `/api/film-related-materials/[prefix]/[id]`, uses their number for the tab and passes them to this component. The route reads the schema mockup through `server/utils/filmRelatedMaterials.ts`.
+`WorkViewCompAVefi.vue` loads the materials with `useFilmRelatedMaterials` (client only, only when `enableFilmrelated` is set) from `/api/film-related-materials/[prefix]/[id]`, uses their number for the tab and passes them to this component. The route reads the schema mockup through `server/utils/filmRelatedMaterials.ts` (reads `server/assets/avefi-mockup-2026-11-12.json` on first request).
 
 ## Props
 
