@@ -104,6 +104,11 @@ describe('FilmRelatedMaterialsComp', () => {
     for (const key of Object.keys(messages)) delete messages[key];
   });
 
+  test('explains why untranslated values are shown as delivered', () => {
+    expect(mountComponent().get('[data-testid="translation-notice"]').text())
+      .toBe('filmRelatedMaterialsTranslationNotice');
+  });
+
   test('names the schema values without a message instead of hiding the gap', () => {
     Object.assign(messages, { Viewing: 'Sichtung', 'vocab.untranslated': 'Nicht übersetzt' });
     const item = mountComponent([poster]).get('[role="listitem"]');

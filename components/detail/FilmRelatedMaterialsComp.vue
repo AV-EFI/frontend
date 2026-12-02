@@ -12,6 +12,9 @@
                 <p class="mt-1 text-sm text-base-content/70">
                     {{ $t('filmRelatedMaterialsBrowserDescription') }}
                 </p>
+                <p class="mt-1 text-xs text-base-content/70" data-testid="translation-notice">
+                    {{ $t('filmRelatedMaterialsTranslationNotice') }}
+                </p>
             </div>
             <span class="badge badge-sm badge-film-related-materials inline-flex h-5 items-center gap-1.5 px-2 text-xs font-semibold leading-none">
                 <Icon name="tabler:archive" class="icon-inline icon-level" aria-hidden="true" />
