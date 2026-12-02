@@ -104,6 +104,17 @@ describe('FilmRelatedMaterialsComp', () => {
     for (const key of Object.keys(messages)) delete messages[key];
   });
 
+  test('marks the section and every card with the film-related materials colour', () => {
+    const wrapper = mountComponent();
+
+    expect(wrapper.get('header .badge-film-related-materials').text()).toBe('2');
+    const items = wrapper.findAll('[role="listitem"]');
+    expect(items).toHaveLength(2);
+    for (const item of items) {
+      expect(item.classes()).toEqual(expect.arrayContaining(['level-stripe', 'level-stripe--film-related-materials']));
+    }
+  });
+
   test('stores but does not display the inventory number', async () => {
     const wrapper = mountComponent();
 

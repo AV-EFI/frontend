@@ -30,7 +30,7 @@ export type FilmRelatedEvent = {
     has_activity?: FilmRelatedActivity[];
 };
 
-export type FilmRelatedExtent = {
+type FilmRelatedExtent = {
     has_dimension?: string;
     has_unit?: string;
     has_value?: string;
@@ -45,19 +45,19 @@ export type FilmRelatedPhysicalCharacteristics = {
     has_note?: string[];
 };
 
-export type FilmRelatedMediaResource = {
+type FilmRelatedMediaResource = {
     has_webresource?: string;
     has_alternative_text?: string;
     has_rights_statement?: string;
     has_event?: FilmRelatedEvent[];
 };
 
-export type FilmRelatedCollection = {
+type FilmRelatedCollection = {
     has_name?: string;
     has_webresource?: string[];
 };
 
-export type FilmRelatedRecordReference = {
+type FilmRelatedRecordReference = {
     has_identifier?: FilmRelatedAuthorityResource[];
     has_primary_title?: {
         has_name?: string;
