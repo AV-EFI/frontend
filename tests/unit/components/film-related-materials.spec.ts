@@ -104,6 +104,22 @@ describe('FilmRelatedMaterialsComp', () => {
     for (const key of Object.keys(messages)) delete messages[key];
   });
 
+  test('explains why untranslated values are shown as delivered', () => {
+    expect(mountComponent().get('[data-testid="translation-notice"]').text())
+      .toBe('filmRelatedMaterialsTranslationNotice');
+  });
+
+  test('names the schema values without a message instead of hiding the gap', () => {
+    Object.assign(messages, { Viewing: 'Sichtung', 'vocab.untranslated': 'Nicht übersetzt' });
+    const item = mountComponent([poster]).get('[role="listitem"]');
+    const hints = item.findAll('[data-testid="untranslated-hint"]').map((hint) => hint.text());
+
+    expect(hints).toEqual(['Nicht übersetzt: Height, Centimetre']);
+    expect(item.text()).toContain('Sichtung');
+
+    for (const key of Object.keys(messages)) delete messages[key];
+  });
+
   test('marks the section and every card with the film-related materials colour', () => {
     const wrapper = mountComponent();
 
