@@ -88,7 +88,7 @@ const avefiBase = {
   "filmRelatedMaterial": "Film-Related Material",
   "filmRelatedMaterialsDescription": "Film-related materials such as costumes, posters, scripts, and other objects associated with film works.",
   "filmRelatedMaterialsBrowserDescription": "Search, filter, sort and page through materials related to this work variant.",
-  "filmRelatedMaterialsTranslationNotice": "Missing translations are made transparent in this section: values without a translation are not added by the frontend but shown as delivered.",
+  "filmRelatedMaterialsTranslationNotice": "Missing translations are made transparent in this section: attributes and values without a translation are not added by the frontend but shown as delivered.",
   "filmRelatedMaterialsSearchPlaceholder": "Search film-related materials",
   "manifestationsAndFilmRelatedMaterials": "Manifestations and Film-Related Materials",
   "materialType": "Material type",
@@ -110,14 +110,6 @@ const avefiBase = {
   "materialPreviewUnavailable": "No preview",
   "openRecord": "Open record",
   "issuer": "Issuer",
-  "issuerId": "ISIL",
-  "sourceKey": "Source ID",
-  "dimensions": "Dimensions",
-  "material": "Material",
-  "technique": "Technique",
-  "notes": "Notes",
-  "contributors": "Contributors",
-  "relatedWork": "Related Work",
   "build": {
     "linked": {
       "title": "efis for all – uniquely identifying films",

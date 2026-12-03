@@ -88,7 +88,7 @@ const deBase = {
   "filmRelatedMaterial": "Filmbegleitmaterial",
   "filmRelatedMaterialsDescription": "Filmbegleitmaterialien wie Kostüme, Plakate, Drehbücher und andere Objekte, die mit Filmwerken verbunden sind.",
   "filmRelatedMaterialsBrowserDescription": "Suchen, filtern, sortieren und blättern Sie in Materialien, die mit dieser Werkvariante verbunden sind.",
-  "filmRelatedMaterialsTranslationNotice": "Fehlende Übersetzungen werden in diesem Bereich transparent gemacht: Werte ohne Übersetzung werden nicht im Frontend ergänzt, sondern unverändert angezeigt.",
+  "filmRelatedMaterialsTranslationNotice": "Fehlende Übersetzungen werden in diesem Bereich transparent gemacht: Attribute und Werte ohne Übersetzung werden nicht im Frontend ergänzt, sondern unverändert angezeigt.",
   "filmRelatedMaterialsSearchPlaceholder": "Filmbegleitmaterialien suchen",
   "manifestationsAndFilmRelatedMaterials": "Manifestationen und Filmbegleitmaterialien",
   "materialType": "Materialtyp",
@@ -110,14 +110,6 @@ const deBase = {
   "materialPreviewUnavailable": "Keine Vorschau",
   "openRecord": "Datensatz öffnen",
   "issuer": "Herausgeber",
-  "issuerId": "ISIL",
-  "sourceKey": "Quell-ID",
-  "dimensions": "Maße",
-  "material": "Material",
-  "technique": "Technik",
-  "notes": "Hinweise",
-  "contributors": "Beteiligte",
-  "relatedWork": "Verknüpftes Werk",
   "build": {
     "linked": {
       "title": "efis für alle – Filme eindeutig identifiziert ",
