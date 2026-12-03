@@ -88,7 +88,7 @@ const avefiBase = {
   "filmRelatedMaterial": "Film-Related Material",
   "filmRelatedMaterialsDescription": "Film-related materials such as costumes, posters, scripts, and other objects associated with film works.",
   "filmRelatedMaterialsBrowserDescription": "Search, filter, sort and page through materials related to this work variant.",
-  "filmRelatedMaterialsTranslationNotice": "The frontend does not add translations here. Values without a translation stay as delivered and are marked as untranslated, so it is visible where the schema language data still has gaps.",
+  "filmRelatedMaterialsTranslationNotice": "Missing translations are made transparent in this section: values without a translation are not added by the frontend but shown as delivered.",
   "filmRelatedMaterialsSearchPlaceholder": "Search film-related materials",
   "manifestationsAndFilmRelatedMaterials": "Manifestations and Film-Related Materials",
   "materialType": "Material type",

@@ -88,7 +88,7 @@ const deBase = {
   "filmRelatedMaterial": "Filmbegleitmaterial",
   "filmRelatedMaterialsDescription": "Filmbegleitmaterialien wie Kostüme, Plakate, Drehbücher und andere Objekte, die mit Filmwerken verbunden sind.",
   "filmRelatedMaterialsBrowserDescription": "Suchen, filtern, sortieren und blättern Sie in Materialien, die mit dieser Werkvariante verbunden sind.",
-  "filmRelatedMaterialsTranslationNotice": "Das Frontend ergänzt hier keine Übersetzungen. Werte ohne Übersetzung bleiben unverändert und sind als „Nicht übersetzt“ gekennzeichnet, damit sichtbar ist, wo die Sprachdaten des Schemas noch Lücken haben.",
+  "filmRelatedMaterialsTranslationNotice": "Fehlende Übersetzungen werden in diesem Bereich transparent gemacht: Werte ohne Übersetzung werden nicht im Frontend ergänzt, sondern unverändert angezeigt.",
   "filmRelatedMaterialsSearchPlaceholder": "Filmbegleitmaterialien suchen",
   "manifestationsAndFilmRelatedMaterials": "Manifestationen und Filmbegleitmaterialien",
   "materialType": "Materialtyp",
