@@ -21,6 +21,7 @@ Written from the source on 2026-12-01. Verify behavior against the source compon
 - List with search, filters (material type, record type, institution by ISIL), sorting and pagination.
 - Each card shows the media file or a placeholder, record type and category, title, parent title, a list of facts and the subjects.
 - The inventory number is not displayed.
+- Fact rows are labelled through schema attribute names (`has_source_key`, `has_material`, …). The frontend locales hold no labels of their own for attributes used only here; without a message the name shows as delivered.
 - Schema values without a message stay as delivered. One notice in the panel header (`filmRelatedMaterialsTranslationNotice`) says so for the whole section; single attributes are not marked (decided 2026-12-03).
 - The external link points to the data provider's `has_webresource`. Media file and link URLs pass through `safeHref`.
 

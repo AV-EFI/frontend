@@ -90,6 +90,23 @@ describe('FilmRelatedMaterialsComp', () => {
     }
   });
 
+  test('labels the facts with schema attribute names', () => {
+    const labels = mountComponent([{
+      ...poster,
+      described_by: { ...poster.described_by, has_source_key: ['154956'] },
+      has_note: ['Note A'],
+    }]).get('[role="listitem"]').findAll('dt').map((term) => term.text());
+
+    expect(labels).toEqual(expect.arrayContaining([
+      'has_issuer_id',
+      'has_source_key',
+      'has_material',
+      'has_technique',
+      'has_extent',
+      'has_note',
+    ]));
+  });
+
   test('translates schema values that have a message and keeps the others as delivered', () => {
     Object.assign(messages, { PreferredTitle: 'Preferred title message', Centimetre: 'Unit message' });
     const item = mountComponent([{

@@ -81,7 +81,7 @@ Mit dem Wechsel entfallen die alten Mockups in der Darstellung, einschließlich 
 15. Beschriftung "Datensatz öffnen" (Copy, Handbuch).
 16. "Filmbegleitmaterialien" (Oberfläche) oder "filmbegleitende Materialien" (Issues, Beschlüsse).
 
-Regel für Übersetzungen: Die Karten schlagen Schema-Werte in den vorhandenen Meldungen nach. Neue Schlüssel werden dafür im Frontend nicht angelegt. Ohne Eintrag erscheint der gelieferte Wert. Das gilt auch für die Beschriftung der Zeile zu `has_object_type`, die deshalb den Feldnamen zeigt.
+Regel für Übersetzungen: Die Karten schlagen Schema-Werte in den vorhandenen Meldungen nach. Neue Schlüssel werden dafür im Frontend nicht angelegt. Ohne Eintrag erscheint der gelieferte Wert. Das gilt auch für die Beschriftungen der Zeilen (entschieden am 2026-12-03): Attribute, die nur FBM nutzt, haben keine eigenen Einträge in den Frontend-Locales mehr und zeigen ohne Meldung den Feldnamen (`has_issuer_id`, `has_source_key`, `has_object_type`, `has_material`, `has_technique`, `has_activity`, `is_film_related_material_of`). Bereits vorhandene, auch anderswo genutzte Meldungen gelten weiter (u. a. Herausgeber, Status, Ereignis, Notiz, Länge / Größe, Sammlung, Schlagwörter). Ein Hinweistext im Bereich macht das transparent; einzelne Attribute werden nicht markiert.
 
 ### Suche, Sortierung, Daten
 

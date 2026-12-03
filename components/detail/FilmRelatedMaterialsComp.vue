@@ -506,18 +506,18 @@ function getRelatedWorkIds(material: DisplayFilmRelatedMaterial): string {
 function getListFacts(material: DisplayFilmRelatedMaterial): DisplayRow[] {
     return [
         { label: t('issuer'), value: material.described_by?.has_issuer_name || '', icon: getFacetIcon('has_issuer_name') },
-        { label: t('issuerId'), value: material.described_by?.has_issuer_id || '', icon: 'tabler:fingerprint' },
-        { label: t('sourceKey'), value: compactJoin(material.described_by?.has_source_key || []), icon: 'tabler:key' },
+        { label: t('has_issuer_id'), value: material.described_by?.has_issuer_id || '', icon: 'tabler:fingerprint' },
+        { label: t('has_source_key'), value: compactJoin(material.described_by?.has_source_key || []), icon: 'tabler:key' },
         { label: t('has_access_status'), value: material.has_access_status ? t(material.has_access_status) : '', icon: getFacetIcon('has_access_status') },
         { label: t('has_object_type'), value: compactJoin((material.has_object_type || []).map((type) => type.has_name)), icon: 'tabler:category' },
         { label: t('Collection'), value: material.is_part_of_collection?.has_name || '', icon: 'tabler:folders' },
-        { label: t('event'), value: getEventSummary(material), icon: getFacetIcon('has_record.has_event') },
-        { label: t('contributors'), value: getActivitySummary(material), icon: 'tabler:users-group' },
-        { label: t('material'), value: getPhysicalNames(material, 'has_material'), icon: 'tabler:box' },
-        { label: t('technique'), value: getPhysicalNames(material, 'has_technique'), icon: 'tabler:tools' },
-        { label: t('dimensions'), value: getDimensionsSummary(material), icon: getFacetIcon('has_extent_has_value') },
-        { label: t('notes'), value: compactJoin(material.has_note || []), icon: 'tabler:notes' },
-        { label: t('relatedWork'), value: getRelatedWorkIds(material), icon: 'tabler:link' },
+        { label: t('has_event'), value: getEventSummary(material), icon: getFacetIcon('has_record.has_event') },
+        { label: t('has_activity'), value: getActivitySummary(material), icon: 'tabler:users-group' },
+        { label: t('has_material'), value: getPhysicalNames(material, 'has_material'), icon: 'tabler:box' },
+        { label: t('has_technique'), value: getPhysicalNames(material, 'has_technique'), icon: 'tabler:tools' },
+        { label: t('has_extent'), value: getDimensionsSummary(material), icon: getFacetIcon('has_extent_has_value') },
+        { label: t('has_note'), value: compactJoin(material.has_note || []), icon: 'tabler:notes' },
+        { label: t('is_film_related_material_of'), value: getRelatedWorkIds(material), icon: 'tabler:link' },
     ].filter((row) => row.value);
 }
 
