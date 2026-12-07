@@ -130,6 +130,7 @@
                         :src="getPreviewSrc(entry.material)"
                         :alt="entry.material.has_mediaresource?.has_alternative_text || ''"
                         loading="lazy"
+                        @error="markPreviewFailed(entry.material)"
                     />
                     <div v-else class="material-thumbnail__placeholder">
                         <Icon name="tabler:photo" class="h-5 w-5" aria-hidden="true" />
@@ -413,8 +414,18 @@ function getMaterialDomId(material: DisplayFilmRelatedMaterial): string {
     return `film-related-material-${slug}`;
 }
 
+const failedPreviewSrcs = ref(new Set<string>());
+
 function getPreviewSrc(material: DisplayFilmRelatedMaterial): string | undefined {
-    return safeHref(material.has_mediaresource?.has_webresource);
+    const src = safeHref(material.has_mediaresource?.has_webresource);
+    return src && !failedPreviewSrcs.value.has(src) ? src : undefined;
+}
+
+function markPreviewFailed(material: DisplayFilmRelatedMaterial): void {
+    const src = getPreviewSrc(material);
+    if (src) {
+        failedPreviewSrcs.value.add(src);
+    }
 }
 
 function getLandingPageHref(material: DisplayFilmRelatedMaterial): string | undefined {
