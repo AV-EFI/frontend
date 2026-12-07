@@ -184,6 +184,15 @@ describe('FilmRelatedMaterialsComp', () => {
     expect(items[1]?.find('.material-thumbnail__placeholder').exists()).toBe(true);
   });
 
+  test('shows the placeholder when the media file fails to load', async () => {
+    const item = mountComponent([poster]).get('[role="listitem"]');
+
+    await item.get('img').trigger('error');
+
+    expect(item.find('img').exists()).toBe(false);
+    expect(item.find('.material-thumbnail__placeholder').exists()).toBe(true);
+  });
+
   test('does not use unsafe URLs from record data', () => {
     const item = mountComponent([{
       ...poster,
