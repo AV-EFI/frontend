@@ -15,6 +15,8 @@ const shouldEnableReleaseModules = !isFastBuildProfile;
 const isProduction = process.env.NODE_ENV === 'production';
 /** `/img` and `/fonts` are served under fixed names, so browsers must revalidate to pick up replaced files. */
 const STATIC_ASSET_CACHE_CONTROL = 'public, max-age=86400, must-revalidate';
+/** Browser cache lifetime for proxied data-provider images; one day, like the static assets above. */
+const PROXIED_IMAGE_MAX_AGE_SECONDS = 86400;
 const publicSiteUrl =
   process.env.NUXT_PUBLIC_SITE_URL ||
   process.env.SITE_URL ||
@@ -279,6 +281,7 @@ export default defineNuxtConfig({
     //'@nuxtjs/tailwindcss',
     //'@nuxtjs/color-mode',
     '@nuxt/icon',
+    '@nuxt/image',
     '@vueuse/nuxt',
     '@dargmuesli/nuxt-cookie-control',
     'nuxt-nodemailer',
@@ -302,6 +305,28 @@ export default defineNuxtConfig({
   icon: {
     // See: https://github.com/nuxt-modules/icon#configuration
     collections: ['tabler'],
+  },
+
+  // Interim image proxy (AVefi-Issues #244, Lösung 1): data-provider images are fetched,
+  // resized and re-encoded by the Nitro server, so visitors only load images from AVefi.
+  // Replaced by the backend image service (Lösung 2); then only the provider changes.
+  image: {
+    provider: 'ipx',
+    // Source hosts allowed for proxying. Test data uses picsum.photos placeholders (#244, 3 Dec);
+    // further hosts can be added per deployment via NUXT_IMAGE_DOMAINS (comma-separated).
+    domains: ['picsum.photos', 'fastly.picsum.photos'],
+    ipx: {
+      // Used when the source host's HEAD response gives no cache lifetime.
+      maxAge: PROXIED_IMAGE_MAX_AGE_SECONDS,
+      http: {
+        blockPrivateIPs: true,
+        maxAge: PROXIED_IMAGE_MAX_AGE_SECONDS,
+      },
+    },
+    presets: {
+      // Twice the 6rem (96px) thumbnail box, for high-density screens.
+      materialPreview: { modifiers: { width: 192, height: 192, fit: 'cover', format: 'webp' } },
+    },
   },
 
   components: {

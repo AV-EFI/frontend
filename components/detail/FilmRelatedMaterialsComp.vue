@@ -414,17 +414,35 @@ function getMaterialDomId(material: DisplayFilmRelatedMaterial): string {
     return `film-related-material-${slug}`;
 }
 
-const failedPreviewSrcs = ref(new Set<string>());
+const image = useImage();
+const failedPreviewSources = ref(new Set<string>());
+
+// Visitors never load data-provider images directly: only hosts the image proxy accepts are shown.
+function isProxiedImageHost(url: string): boolean {
+    try {
+        return image.options.domains.includes(new URL(url).host);
+    } catch {
+        return false;
+    }
+}
+
+function getPreviewSource(material: DisplayFilmRelatedMaterial): string | undefined {
+    const source = safeHref(material.has_mediaresource?.has_webresource);
+    if (!source || failedPreviewSources.value.has(source) || !isProxiedImageHost(source)) {
+        return undefined;
+    }
+    return source;
+}
 
 function getPreviewSrc(material: DisplayFilmRelatedMaterial): string | undefined {
-    const src = safeHref(material.has_mediaresource?.has_webresource);
-    return src && !failedPreviewSrcs.value.has(src) ? src : undefined;
+    const source = getPreviewSource(material);
+    return source ? image(source, {}, { preset: 'materialPreview' }) : undefined;
 }
 
 function markPreviewFailed(material: DisplayFilmRelatedMaterial): void {
-    const src = getPreviewSrc(material);
-    if (src) {
-        failedPreviewSrcs.value.add(src);
+    const source = getPreviewSource(material);
+    if (source) {
+        failedPreviewSources.value.add(source);
     }
 }
 
