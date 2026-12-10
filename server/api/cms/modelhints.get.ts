@@ -1,7 +1,5 @@
-import { join } from 'node:path';
-import { promises as fs } from 'node:fs';
-
-const ENTITIES_FILE = join(process.cwd(), 'assets', 'data', 'entities.json');
+// Imported, not read from disk: the production image contains only the build output.
+import entities from '~/assets/data/entities.json';
 
 interface Entity {
   explorerPath?: string;
@@ -10,22 +8,16 @@ interface Entity {
   docsUrl?: string;
 }
 
-export default defineEventHandler(async () => {
-  try {
-    const raw = await fs.readFile(ENTITIES_FILE, 'utf8');
-    const arr = JSON.parse(raw) as Entity[];
-    // reduce to path → { label?, description?, docsUrl? }
-    const map: Record<string, { label?: string; description?: string; docsUrl?: string }> = {};
-    for (const e of arr) {
-      const p = e.explorerPath;
-      if (!p) continue;
-      if (!map[p]) map[p] = {};
-      if (e.label && !map[p].label) map[p].label = e.label;
-      if (e.description && !map[p].description) map[p].description = e.description;
-      if (e.docsUrl && !map[p].docsUrl) map[p].docsUrl = e.docsUrl;
-    }
-    return map;
-  } catch {
-    return {};
+export default defineEventHandler(() => {
+  // reduce to path → { label?, description?, docsUrl? }
+  const map: Record<string, { label?: string; description?: string; docsUrl?: string }> = {};
+  for (const e of entities as Entity[]) {
+    const p = e.explorerPath;
+    if (!p) continue;
+    if (!map[p]) map[p] = {};
+    if (e.label && !map[p].label) map[p].label = e.label;
+    if (e.description && !map[p].description) map[p].description = e.description;
+    if (e.docsUrl && !map[p].docsUrl) map[p].docsUrl = e.docsUrl;
   }
+  return map;
 });
