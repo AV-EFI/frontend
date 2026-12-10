@@ -90,8 +90,6 @@ Good first files:
 - `composables/useNormdataUrl.ts`
 - `utils/highlight.ts`
 - `utils/getDataSet.ts`
-- `server/utils/pathMapping.ts`
-- `server/utils/fallbackStore.ts`
 
 ### 2. Integration tests for Nitro handlers
 
@@ -130,7 +128,7 @@ Core smoke flows:
 
 - home page loads and search mode switch works
 - search page accepts a query and renders a result list
-- search page browser POSTs go to `/rest/v1/frontend/search`, not `/api/elastic/msearch`
+- search page browser POSTs go to `/rest/v1/frontend/search`
 - detail page loads for a known stable handle
 - compare page handles both invalid and valid query params
 - press page renders and download links exist
@@ -141,7 +139,6 @@ Core smoke flows:
 Search endpoint regression guard:
 
 - Regular search is a backend API integration (`frontend/search`) wrapped by the client-side Searchkit/InstantSearch adapter.
-- `/api/elastic/msearch` is a separate local Nitro endpoint and should not be assumed to explain public `/search` failures.
 - When investigating Algolia/InstantSearch helper crashes, assert both the transport endpoint and the response contract: the browser response must be JSON with a top-level `results: []` array. A backend 4xx/5xx validation envelope can surface in the browser as a misleading `undefined.slice` error.
 
 ## Separate lane: data-quality and network smoke tests

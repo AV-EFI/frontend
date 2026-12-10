@@ -43,7 +43,7 @@ describe('bot guard indexing headers in release mode', () => {
 
   test.each([
     '/api/top-issuers',
-    '/api/elastic/get_work_by_id/21.11155/ABC',
+    '/api/film-related-materials/21.11155/ABC',
     '/api/cms/vocab?lang=de',
     '/api/cms/vocab',
     '/rest/v1/frontend/search',

@@ -116,8 +116,8 @@ This inconsistency is one of the main architectural problems. There is no single
 Important search-path boundary:
 
 - Regular public search pages (`/search`) must use the backend `frontend/search` endpoint exposed through `runtimeConfig.public.elasticApiBase` + `runtimeConfig.public.searchApiPath`.
-- Local Nitro endpoints such as `/api/elastic/msearch` and `/api/elastic/msearch_inst` are not the regular public search path. Do not debug or patch normal `/search` failures there unless a captured browser request actually posts to one of those endpoints.
-- If InstantSearch throws client errors like `Cannot read properties of undefined (reading 'slice')`, first capture the real POST URL and response body. In recent regressions this was caused by `/rest/v1/frontend/search` returning a backend validation error shape, not by `/api/elastic/msearch`.
+- The Nitro server has no search endpoint of its own. Debug normal `/search` failures against the captured backend request.
+- If InstantSearch throws client errors like `Cannot read properties of undefined (reading 'slice')`, first capture the real POST URL and response body. In recent regressions this was caused by `/rest/v1/frontend/search` returning a backend validation error shape.
 
 ## Server architecture
 

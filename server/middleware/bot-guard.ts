@@ -83,20 +83,12 @@ function isInternalFrameworkPath(path: string): boolean {
 function isPublicRuntimeOrApiPath(path: string): boolean {
   return (
     isInternalFrameworkPath(path) ||
-    path === '/api/cms/getcmscontent' ||
     path === '/api/cms/modelhints' ||
     path === '/api/cms/modeltree' ||
     path === '/api/cms/usertooltips' ||
     path === '/api/cms/vocab' ||
     path === '/api/elastic/fallbacks' ||
-    path === '/api/elastic/issuers' ||
-    path === '/api/elastic/msearch' ||
-    path === '/api/elastic/msearch_inst' ||
-    path === '/api/elastic/query_suggest' ||
     path === '/api/elastic/suggestions' ||
-    path === '/api/elastic/statscount' ||
-    path === '/api/elastic/get_work_by_id' ||
-    path === '/api/elastic/get_work_by_is_part_of' ||
     path === '/api/press-kit.zip' ||
     path === '/rest/v1/frontend/search'
   );
@@ -110,8 +102,6 @@ function isPublicRuntimeOrApiPath(path: string): boolean {
 function isSensitiveApiPath(path: string): boolean {
   return (
     path.startsWith('/api/poc/') ||
-    path === '/api/cms/usertooltips_seed' ||
-    path === '/api/cms/decorate' ||
     path === '/api/elastic/cache_top_values'
   );
 }
