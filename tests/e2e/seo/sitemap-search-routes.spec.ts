@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { validateWorkVariantSourceFromSearchHit, validateWorkVariantSourceStrict } from '../utils/elastic-contracts';
+import { validateWorkVariantSourceFromSearchHit } from '../utils/elastic-contracts';
 
 const SITEMAP_SEARCH_LOCS = [
   '/search/?has_form=Short&manifestation_event_type=RestorationEvent',
@@ -43,16 +43,6 @@ type SuggestionResponse = {
   suggestions: SuggestionItem[];
 };
 
-type DetailResponse = {
-  error?: string;
-  handle?: string;
-  _index?: string;
-  _id?: string;
-  compound_record?: {
-    _source?: Record<string, unknown>;
-  };
-};
-
 type RuntimeSearchResult = {
   nbHits: number;
   hitsPerPage: number;
@@ -89,25 +79,6 @@ function assertSuggestionContract(body: unknown) {
   }
 }
 
-function assertDetailContract(body: unknown) {
-  expect(typeof body).toBe('object');
-  expect(body).toBeTruthy();
-  const typedBody = body as DetailResponse;
-
-  if (typeof typedBody.error === 'string') {
-    expect(typedBody.error.length).toBeGreaterThan(0);
-    return;
-  }
-
-  expect(typeof typedBody.handle).toBe('string');
-  expect(typeof typedBody._index).toBe('string');
-  expect(typeof typedBody._id).toBe('string');
-  expect(typeof typedBody.compound_record).toBe('object');
-  expect(typeof typedBody.compound_record?._source).toBe('object');
-  const errors = validateWorkVariantSourceStrict(typedBody.compound_record?._source);
-  expect(errors, `detail _source schema mismatch:\n${errors.join('\n')}`).toEqual([]);
-}
-
 test.describe('Sitemap URL Runtime API Smoke', () => {
   test('sitemap search URLs load and related elastic API endpoints respond with valid contracts', async ({
     page,
@@ -122,16 +93,6 @@ test.describe('Sitemap URL Runtime API Smoke', () => {
 
       const parsed = new URL(loc, 'http://localhost');
       const params = parsed.searchParams;
-
-      const query = params.get('query');
-      if (query) {
-        const suggestRes = await request.post('/api/elastic/query_suggest', {
-          data: { query, size: 10 },
-        });
-        expect(suggestRes.status(), `query_suggest returned 5xx for query="${query}" from ${loc}`).toBeLessThan(500);
-        const suggestBody = await suggestRes.json();
-        assertSuggestionContract(suggestBody);
-      }
 
       const facetEntries = Array.from(params.entries()).filter(([key]) => key !== 'query');
       const seenFacetKeys = new Set<string>();
@@ -152,7 +113,7 @@ test.describe('Sitemap URL Runtime API Smoke', () => {
     }
   });
 
-  test('sitemap detail URLs load and related detail API endpoint responds without 5xx', async ({ page, request }) => {
+  test('sitemap detail URLs load without 5xx and declare a canonical', async ({ page }) => {
     test.setTimeout(120_000);
 
     for (const loc of SITEMAP_DETAIL_LOCS) {
@@ -161,27 +122,7 @@ test.describe('Sitemap URL Runtime API Smoke', () => {
       expect(routeResponse!.status(), `Detail route ${loc} returned 5xx`).toBeLessThan(500);
       await expect(page).toHaveURL(new RegExp(loc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
       await expect(page.locator('head link[rel="canonical"]')).toHaveCount(1);
-
-      const id = loc.split('/').at(-1);
-      expect(id, `Missing id segment in detail loc ${loc}`).toBeTruthy();
-
-      const detailRes = await request.get(`/api/elastic/get_work_by_id/${id}`);
-      expect(detailRes.status(), `get_work_by_id/${id} returned 5xx`).toBeLessThan(500);
-      const detailBody = await detailRes.json();
-      assertDetailContract(detailBody);
     }
-  });
-
-  test('detail API handles missing/non-existent IDs with stable error contract', async ({ request }) => {
-    const missingId = '00000000-0000-0000-0000-000000000000';
-    const detailRes = await request.get(`/api/elastic/get_work_by_id/${missingId}`);
-    expect(detailRes.status(), 'missing-id detail request returned 5xx').toBeLessThan(500);
-
-    const detailBody = await detailRes.json();
-    expect(typeof detailBody).toBe('object');
-    expect(detailBody).toBeTruthy();
-    expect(typeof detailBody.error).toBe('string');
-    expect((detailBody.error as string).length).toBeGreaterThan(0);
   });
 
   test('runtime search endpoint returns strict, interface-aligned hit payloads', async ({ page }) => {

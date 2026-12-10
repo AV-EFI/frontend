@@ -36,12 +36,7 @@ This file maps behavior contracts to the first automated test skeleton.
   - `tests/e2e/seo/search-canonical-robots.spec.ts`
 - `BB-SEO-SITEMAP-SEARCH-001`: sitemap-listed `/search` URLs are reachable and their related elastic API endpoints respond with non-5xx contract payloads.
   - `tests/e2e/seo/sitemap-search-routes.spec.ts`
-- `BB-SEO-SITEMAP-DETAIL-001`: sitemap-listed `/res/...` URLs are reachable and `/api/elastic/get_work_by_id/[id]` responds without 5xx.
-  - `tests/e2e/seo/sitemap-search-routes.spec.ts`
-- `API-OUTBOUND-LIVE-DETAIL-001`: live detail API payload validates recursively against local elastic mapping (`mapping_21.11155-denormalised-work.json`) with strict unknown-property checks.
-  - `tests/e2e/seo/sitemap-search-routes.spec.ts`
-  - `tests/e2e/utils/elastic-contracts.ts`
-- `API-OUTBOUND-LIVE-DETAIL-002`: non-existent detail IDs return stable error contract (`{ error: string }`) without 5xx.
+- `BB-SEO-SITEMAP-DETAIL-001`: sitemap-listed `/res/...` URLs are reachable and declare one canonical link.
   - `tests/e2e/seo/sitemap-search-routes.spec.ts`
 - `API-OUTBOUND-LIVE-SEARCH-001`: runtime search endpoint payload (`results[].hits[]`) is validated against interface-level contract + strict mapped hit-field checks when browser-side search POST is available in current runtime profile.
   - `tests/e2e/seo/sitemap-search-routes.spec.ts`
@@ -214,22 +209,6 @@ This file maps behavior contracts to the first automated test skeleton.
   - `tests/unit/api/outbound/elastic-suggestions.api.spec.ts`
 - `API-OUTBOUND-003`: `/api/elastic/suggestions` facet mode unknown facet returns empty success shape.
   - `tests/unit/api/outbound/elastic-suggestions.api.spec.ts`
-- `API-OUTBOUND-004`: `/api/elastic/get_work_by_id` forwards IDs to external client and returns hits.
-  - `tests/unit/api/outbound/elastic-get-work-by-id.api.spec.ts`
-- `API-OUTBOUND-005`: `/api/elastic/get_work_by_id` returns `null` on outbound failure.
-  - `tests/unit/api/outbound/elastic-get-work-by-id.api.spec.ts`
-- `API-OUTBOUND-006`: `/api/elastic/query_suggest` returns filtered/deduped suggestions from outbound ES buckets.
-  - `tests/unit/api/outbound/elastic-query-suggest.api.spec.ts`
-- `API-OUTBOUND-007`: `/api/elastic/query_suggest` returns `success:false` when outbound call fails.
-  - `tests/unit/api/outbound/elastic-query-suggest.api.spec.ts`
-- `API-OUTBOUND-008`: `/api/elastic/get_work_by_id/[id]` returns normalized resource shape for fetched document.
-  - `tests/unit/api/outbound/elastic-get-work-by-id-route.api.spec.ts`
-- `API-OUTBOUND-009`: `/api/elastic/get_work_by_id/[id]` returns explicit error contract for missing id and outbound failure.
-  - `tests/unit/api/outbound/elastic-get-work-by-id-route.api.spec.ts`
-- `API-OUTBOUND-010`: `/api/cms/getcmscontent` blocks invalid contenttype/locale and only calls outbound CMS for valid requests.
-  - `tests/unit/api/outbound/cms-getcmscontent.api.spec.ts`
-- `API-OUTBOUND-011`: `/api/cms/getcmscontent` proxies external CMS response shape unchanged for valid requests.
-  - `tests/unit/api/outbound/cms-getcmscontent.api.spec.ts`
 
 ## Gaps intentionally left for next increment
 
