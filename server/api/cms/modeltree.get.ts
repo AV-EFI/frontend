@@ -1,7 +1,7 @@
  
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { defineEventHandler } from 'h3';
+// Imported, not read from disk: the production image contains only the build output.
+import schemaTree from '~/assets/data/schemaTree.json';
 
 type CanonNode = {
   name: string;
@@ -63,10 +63,8 @@ function expand(n: CanonNode): UiNode | null {
   return ui;
 }
 
-export default defineEventHandler(async () => {
-  const p = join(process.cwd(), 'assets', 'data', 'schemaTree.json');
-  const raw = await readFile(p, 'utf-8');
-  const arr = JSON.parse(raw) as CanonNode[];
+export default defineEventHandler(() => {
+  const arr = schemaTree as CanonNode[];
 
   const root = Array.isArray(arr) && arr.length ? arr[0] : null;
   if (!root) {

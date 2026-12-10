@@ -263,12 +263,11 @@ For detailed test structure and environment knobs, see `tests/README.md`.
 
 ## Security Note (Temporary CMS Hardening)
 
-CMS mutation endpoints are guarded behind an explicit feature switch as a temporary control:
+The CMS mutation endpoint is guarded behind an explicit feature switch as a temporary control:
 
 - `CMS_MUTATIONS_ENABLED=false` by default (recommended until authorization rollout is completed)
-- affected endpoints:
+- affected endpoint:
   - `PUT /api/cms/usertooltips`
-  - `POST /api/cms/usertooltips_seed`
 - mutation requests also require same-origin headers (`Origin`/`Referer`) and optionally accept extra trusted origins via:
   - `CMS_MUTATION_ORIGIN_ALLOWLIST=https://example-a,https://example-b`
 

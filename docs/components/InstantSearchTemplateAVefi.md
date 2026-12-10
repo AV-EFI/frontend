@@ -141,9 +141,9 @@ For the public `/search` UI, the page-level client is configured with:
 - `runtimeConfig.public.elasticApiBase`
 - `runtimeConfig.public.searchApiPath`
 
-In the normal runtime configuration this resolves to `/rest/v1/frontend/search`. The local Nitro endpoints `/api/elastic/msearch` and `/api/elastic/msearch_inst` are not the regular public search path.
+In the normal runtime configuration this resolves to `/rest/v1/frontend/search`. The Nitro server has no search endpoint of its own.
 
-If a search crash appears as an Algolia/InstantSearch helper error such as `Cannot read properties of undefined (reading 'slice')`, inspect the actual browser POST response before editing `/api/elastic/msearch`. The expected response contract is a JSON object with a top-level `results` array.
+If a search crash appears as an Algolia/InstantSearch helper error such as `Cannot read properties of undefined (reading 'slice')`, inspect the actual browser POST response first. The expected response contract is a JSON object with a top-level `results` array.
 
 ## Backend Response Contract
 
