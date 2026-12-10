@@ -138,7 +138,12 @@ onBeforeUnmount(() => {
     window.removeEventListener('detail:openManifestation', handleOpenManifestation as EventListener);
 });
 
-const openManifestations = ref<Record<number, boolean>>({});
+const props = defineProps<{
+    /** Shows the first manifestation expanded, for pages that are about this one manifestation. */
+    openFirst?: boolean;
+}>();
+
+const openManifestations = ref<Record<number, boolean>>(props.openFirst ? { 0: true } : {});
 
 function handleEscKey(event: KeyboardEvent) {
     if (event.key === 'Escape') {
