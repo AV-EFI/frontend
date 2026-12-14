@@ -14,6 +14,12 @@ const BodySchema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
+  // Other websites can post forms here, but cannot send JSON without a CORS preflight.
+  if (!event.node.req.headers?.['content-type']?.startsWith('application/json')) {
+    event.node.res.statusCode = 415;
+    return { success: false, error: 'Unsupported content type' };
+  }
+
   const retryAfterSeconds = consumeRateLimit(`contact:${getClientIp(event)}`, CONTACT_LIMIT, CONTACT_WINDOW_MS);
   if (retryAfterSeconds > 0) {
     event.node.res.statusCode = 429;

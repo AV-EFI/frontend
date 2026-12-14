@@ -125,7 +125,8 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
 import { computed } from 'vue';
-import { useAsyncData, useRuntimeConfig } from 'nuxt/app';
+import { createError, useAsyncData, useRuntimeConfig } from 'nuxt/app';
+import { isValidHandle } from '~/utils/recordId';
 
 definePageMeta({ auth: false });
 
@@ -228,6 +229,10 @@ const { data: result, error, pending } = await useAsyncData(
         // Append prefix only when no dot present (as in your existing logic)
         if (prefix.value && !fullId.includes('.')) {
             fullId = `${prefix.value}/${fullId}`;
+        }
+
+        if (!isValidHandle(fullId)) {
+            throw createError({ statusCode: 404, statusMessage: 'Record not found' });
         }
 
         const url = `${config.public.elasticApiBase}/${config.public.AVEFI_GET_WORK}/${fullId}`;

@@ -101,4 +101,30 @@ describe('Internal API: /api/log/client', () => {
       ip: '127.0.0.1',
     });
   });
+
+  test('rejects oversized bodies and limits how often a client can report', async () => {
+    vi.doMock('h3', () => ({
+      defineEventHandler: <T>(fn: T) => fn,
+      readBody: vi.fn().mockResolvedValue({ message: 'Unhandled error' }),
+    }));
+    vi.stubGlobal('useNitroApp', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }));
+
+    const handler = (await import('~/server/api/log/client.post')).default as (event: TestEvent) => Promise<LogClientResponse>;
+    const createEvent = (contentLength: string): TestEvent => ({
+      node: {
+        req: { headers: { 'content-length': contentLength }, socket: { remoteAddress: '203.0.113.11' } },
+        res: { statusCode: 200 },
+      },
+    });
+
+    const oversized = createEvent(String(64 * 1024 + 1));
+    await handler(oversized);
+    expect(oversized.node.res.statusCode).toBe(413);
+
+    for (let attempt = 1; attempt < 30; attempt++) await handler(createEvent('100'));
+
+    const blocked = createEvent('100');
+    await handler(blocked);
+    expect(blocked.node.res.statusCode).toBe(429);
+  });
 });
