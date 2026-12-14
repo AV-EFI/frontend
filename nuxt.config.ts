@@ -1,3 +1,4 @@
+import { MATERIAL_PREVIEW } from './utils/imagePresets';
 // nuxt.config.ts
 import { fileURLToPath } from 'node:url';
 
@@ -324,8 +325,8 @@ export default defineNuxtConfig({
       },
     },
     presets: {
-      // Twice the 6rem (96px) thumbnail box, for high-density screens.
-      materialPreview: { modifiers: { width: 192, height: 192, fit: 'cover', format: 'webp' } },
+      // The only size the proxy serves, see server/middleware/image-proxy-guard.ts.
+      materialPreview: { modifiers: { ...MATERIAL_PREVIEW } },
     },
   },
 
