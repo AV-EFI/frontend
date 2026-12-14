@@ -83,6 +83,7 @@
     "@formkit/pro": "^0.122.21",
     "@formkit/vue": "1.7.2",
     "@nuxt/icon": "^1.10.2",
+    "@nuxt/image": "^2.2.1",
     "@nuxt/kit": "4.6.4",
     "@nuxtjs/i18n": "^10.4.0",
     "@nuxtjs/robots": "6.1.4",
