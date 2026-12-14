@@ -13,6 +13,12 @@ type ContactResponse = {
   fieldErrors?: Record<string, unknown>;
 };
 
+const JSON_HEADERS = { 'content-type': 'application/json' };
+
+function createJsonEvent(): TestEvent {
+  return { node: { req: { headers: { ...JSON_HEADERS }, socket: { remoteAddress: '127.0.0.1' } }, res: { statusCode: 200 } } };
+}
+
 describe('Internal API: /api/mail/contact', () => {
   const originalEnv = { ...process.env };
 
@@ -25,6 +31,20 @@ describe('Internal API: /api/mail/contact', () => {
     vi.clearAllMocks();
   });
 
+  test('answers 415 to form posts, which other websites could send', async () => {
+    const readBody = vi.fn();
+    vi.doMock('h3', () => ({ defineEventHandler: <T>(fn: T) => fn, readBody }));
+    vi.doMock('nodemailer', () => ({ default: { createTransport: vi.fn() } }));
+
+    const handler = (await import('~/server/api/mail/contact.post')).default as (event: TestEvent) => Promise<ContactResponse>;
+    const event = createJsonEvent();
+    event.node.req!.headers['content-type'] = 'application/x-www-form-urlencoded';
+    await handler(event);
+
+    expect(event.node.res.statusCode).toBe(415);
+    expect(readBody).not.toHaveBeenCalled();
+  });
+
   test('returns 400 validation contract for invalid payload', async () => {
     vi.doMock('h3', () => ({
       defineEventHandler: <T>(fn: T) => fn,
@@ -35,7 +55,7 @@ describe('Internal API: /api/mail/contact', () => {
     }));
 
     const handler = (await import('~/server/api/mail/contact.post')).default as (event: TestEvent) => Promise<ContactResponse>;
-    const event: TestEvent = { node: { res: { statusCode: 200 } } };
+    const event: TestEvent = createJsonEvent();
     const result = await handler(event);
 
     expect(event.node.res.statusCode).toBe(400);
@@ -55,7 +75,7 @@ describe('Internal API: /api/mail/contact', () => {
 
     const handler = (await import('~/server/api/mail/contact.post')).default as (event: TestEvent) => Promise<ContactResponse>;
     const createEvent = (): TestEvent & { node: { res: { setHeader: ReturnType<typeof vi.fn> } } } => ({
-      node: { req: { headers: {}, socket: { remoteAddress: '203.0.113.9' } }, res: { statusCode: 200, setHeader: vi.fn() } },
+      node: { req: { headers: { ...JSON_HEADERS }, socket: { remoteAddress: '203.0.113.9' } }, res: { statusCode: 200, setHeader: vi.fn() } },
     });
 
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -88,7 +108,7 @@ describe('Internal API: /api/mail/contact', () => {
     }));
 
     const handler = (await import('~/server/api/mail/contact.post')).default as (event: TestEvent) => Promise<ContactResponse>;
-    const event: TestEvent = { node: { res: { statusCode: 200 } } };
+    const event: TestEvent = createJsonEvent();
     const result = await handler(event);
 
     expect(event.node.res.statusCode).toBe(200);
@@ -123,7 +143,7 @@ describe('Internal API: /api/mail/contact', () => {
     }));
 
     const handler = (await import('~/server/api/mail/contact.post')).default as (event: TestEvent) => Promise<ContactResponse>;
-    const event: TestEvent = { node: { res: { statusCode: 200 } } };
+    const event: TestEvent = createJsonEvent();
     const result = await handler(event);
 
     expect(result).toEqual({ success: true });
@@ -171,7 +191,7 @@ describe('Internal API: /api/mail/contact', () => {
     }));
 
     const handler = (await import('~/server/api/mail/contact.post')).default as (event: TestEvent) => Promise<ContactResponse>;
-    const event: TestEvent = { node: { res: { statusCode: 200 } } };
+    const event: TestEvent = createJsonEvent();
     const result = await handler(event);
 
     expect(result).toEqual({ success: true });
@@ -213,7 +233,7 @@ describe('Internal API: /api/mail/contact', () => {
     }));
 
     const handler = (await import('~/server/api/mail/contact.post')).default as (event: TestEvent) => Promise<ContactResponse>;
-    const event: TestEvent = { node: { res: { statusCode: 200 } } };
+    const event: TestEvent = createJsonEvent();
     const result = await handler(event);
 
     expect(result).toEqual({ success: true });
@@ -250,7 +270,7 @@ describe('Internal API: /api/mail/contact', () => {
     }));
 
     const handler = (await import('~/server/api/mail/contact.post')).default as (event: TestEvent) => Promise<ContactResponse>;
-    const event: TestEvent = { node: { res: { statusCode: 200 } } };
+    const event: TestEvent = createJsonEvent();
     const result = await handler(event);
 
     expect(result).toEqual({ success: true });

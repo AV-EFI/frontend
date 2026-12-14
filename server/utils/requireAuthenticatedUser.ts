@@ -8,7 +8,9 @@ import type { SessionInfo } from '../../utils/auth/types';
 type AuthSession = Partial<SessionInfo>;
 
 export async function getAuthSession(event: H3Event): Promise<AuthSession | null> {
-  const url = new URL(AUTH_ENDPOINTS.session, getRequestURL(event).origin).toString();
+  // The cookie is forwarded to this address, so it must not come from the client's Host header.
+  const origin = import.meta.dev ? getRequestURL(event).origin : String(useRuntimeConfig().public.siteUrl);
+  const url = new URL(AUTH_ENDPOINTS.session, origin).toString();
   const cookie = getRequestHeader(event, 'cookie');
 
   try {

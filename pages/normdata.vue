@@ -312,6 +312,7 @@
 
 <script setup lang="ts">
 import { markMatches } from '~/utils/safeHtml';
+import { toCsvCell } from '~/utils/csv';
 import { useRoute, useRouter } from 'vue-router';
 import { computed, ref, watch } from 'vue';
 
@@ -720,7 +721,7 @@ function exportSingleRow(row: Row) {
                     row.provider || '',
                     String(row.docCount),
                 ]
-                    .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+                    .map(toCsvCell)
                     .join(';')
             );
         }
@@ -733,7 +734,7 @@ function exportSingleRow(row: Row) {
                 row.provider || '',
                 String(row.docCount),
             ]
-                .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+                .map(toCsvCell)
                 .join(';')
         );
     }
@@ -776,7 +777,7 @@ function exportCsv(filename: string) {
                         r.provider || '',
                         String(r.docCount),
                     ]
-                        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+                        .map(toCsvCell)
                         .join(';')
                 );
             }
@@ -790,7 +791,7 @@ function exportCsv(filename: string) {
                     r.provider || '',
                     String(r.docCount),
                 ]
-                    .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+                    .map(toCsvCell)
                     .join(';')
             );
         }
