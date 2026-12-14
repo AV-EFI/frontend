@@ -1,6 +1,12 @@
 // server/api/vocab/[field].get.ts
 import { defineEventHandler, getRouterParam, getQuery, createError } from 'h3';
 import { getElasticsearchApiKey, getElasticsearchNode } from '~/server/utils/elasticsearchRuntime';
+import { getClientIp } from '~/server/utils/clientIp';
+import { consumeRateLimit } from '~/server/utils/rateLimit';
+import { toCsvCell } from '../../../../utils/csv';
+
+const EXPORT_LIMIT = 10;
+const EXPORT_WINDOW_MS = 10 * 60 * 1000;
 
 type WhitelistKey = 'has_subject' | 'has_genre' | 'has_form' // extend as needed
 
@@ -93,6 +99,14 @@ export default defineEventHandler(async (event) => {
   const filterTextRaw = typeof query.filter === 'string' ? query.filter : undefined;
   const filterText = filterTextRaw?.trim() ? filterTextRaw.trim() : undefined;
   const queryFilters: Record<string, unknown>[] = [];
+
+  if (isExport) {
+    const retryAfterSeconds = consumeRateLimit(`normdata-export:${getClientIp(event)}`, EXPORT_LIMIT, EXPORT_WINDOW_MS);
+    if (retryAfterSeconds > 0) {
+      event.node.res.setHeader('Retry-After', retryAfterSeconds);
+      throw createError({ statusCode: 429, statusMessage: 'Too many requests' });
+    }
+  }
 
   const esHost = getElasticsearchNode();
   const esIndex = process.env.ELASTIC_INDEX;
@@ -282,7 +296,7 @@ export default defineEventHandler(async (event) => {
               r.provider || '',
               String(r.docCount),
             ]
-              .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+              .map(toCsvCell)
               .join(';')
           );
         }
@@ -296,7 +310,7 @@ export default defineEventHandler(async (event) => {
             r.provider || '',
             String(r.docCount),
           ]
-            .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+            .map(toCsvCell)
             .join(';')
         );
       }

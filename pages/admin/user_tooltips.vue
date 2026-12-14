@@ -156,6 +156,7 @@
 
 <script setup lang="ts">
 import { safeHref } from '~/utils/safeUrl';
+import { toCsvCell } from '~/utils/csv';
 import { ref, computed, onMounted, defineComponent, h } from 'vue';
 import { useFormKitLoader } from '~/composables/useFormKitLoader';
 
@@ -378,8 +379,7 @@ function exportJSON(): void {
 
 function exportCSV(): void {
     const header = 'path,de,en';
-    const esc = (s: string) => `"${(s ?? '').replace(/"/g, '""')}"`;
-    const lines = rows.value.map(r => [r.path, r.de ?? '', r.en ?? ''].map(esc).join(','));
+    const lines = rows.value.map(r => [r.path, r.de ?? '', r.en ?? ''].map(toCsvCell).join(','));
     const csv = [header, ...lines].join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const a = document.createElement('a');

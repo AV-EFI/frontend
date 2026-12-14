@@ -1,3 +1,5 @@
+import { neutralizeCsvFormula } from './csv';
+
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 /** Returns the complete record, without the search-engine envelope around it. */
@@ -27,7 +29,7 @@ export function flattenRecord(value: unknown, path = '', target: Record<string, 
 export function recordsToCsvRows(records: unknown[]): { headers: string[]; rows: Record<string, string>[] } {
   const flattened = records.map((record) => flattenRecord(record));
   const headers = [...new Set(flattened.flatMap((row) => Object.keys(row)))];
-  const rows = flattened.map((row) => Object.fromEntries(headers.map((header) => [header, row[header] ?? ''])));
+  const rows = flattened.map((row) => Object.fromEntries(headers.map((header) => [header, neutralizeCsvFormula(row[header] ?? '')])));
   return { headers, rows };
 }
 
