@@ -111,6 +111,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import rawIssuerImagesData from '~/data/issuer-images.json';
+import { getIssuerLogoSrc } from '~/utils/issuerLogo';
 import { getFacetIcon } from '~/models/interfaces/manual/IFacetIconMapping';
 
 interface Issuer {
@@ -241,7 +242,7 @@ const issuerItems = computed<IssuerItem[]>(() => {
         const imageInfo = issuer.id && imageMap[issuer.id] ? imageMap[issuer.id] : null;
         return {
             ...issuer,
-            image: imageInfo?.image || fallback.image,
+            image: getIssuerLogoSrc(issuer.id, 'max') || imageInfo?.image || fallback.image,
             imageAlt: imageInfo?.alt || `${issuer.name} ${t('press.assetTypes.logo')}`
         };
     });

@@ -24,6 +24,10 @@ describe('IIIF image URLs', () => {
     expect(parseIiifPath(url)).toEqual({ kind: 'image', identifier: HANDLE, width: 384, format: 'webp' });
   });
 
+  test('builds the URL for the largest size', () => {
+    expect(iiifImageUrl('21.11155/HDF', 'max')).toBe('/iiif/21.11155%2FHDF/full/max/0/default.webp');
+  });
+
   test('reads the info document and the largest size', () => {
     expect(parseIiifPath('/iiif/logo%3ADE-2282/info.json')).toEqual({ kind: 'info', identifier: 'logo:DE-2282' });
     expect(parseIiifPath('/iiif/abc/full/max/0/default.jpg'))
@@ -49,15 +53,22 @@ describe('IIIF image URLs', () => {
 describe('IIIF sizes', () => {
   test('offers the allowed widths that do not enlarge the source, keeping the aspect ratio', () => {
     expect(listIiifSizes(1200, 800)).toEqual([
+      { width: 64, height: 43 },
       { width: 192, height: 128 },
       { width: 384, height: 256 },
       { width: 768, height: 512 },
     ]);
-    expect(listIiifSizes(300, 150)).toEqual([{ width: 192, height: 96 }]);
+    expect(listIiifSizes(300, 150)).toEqual([
+      { width: 64, height: 32 },
+      { width: 192, height: 96 },
+      { width: 300, height: 150 },
+    ]);
   });
 
-  test('offers a source smaller than every allowed width as it is', () => {
+  test('keeps a small original available at its own width', () => {
+    expect(listIiifSizes(97, 108)).toEqual([{ width: 64, height: 71 }, { width: 97, height: 108 }]);
     expect(listIiifSizes(50, 80)).toEqual([{ width: 50, height: 80 }]);
+    expect(resolveIiifWidth('max', listIiifSizes(97, 108))).toBe(97);
   });
 
   test('refuses widths that are not offered and resolves max to the largest', () => {
@@ -80,7 +91,7 @@ describe('IIIF sizes', () => {
       height: 800,
       extraFormats: ['webp'],
     });
-    expect(info.sizes).toHaveLength(3);
+    expect(info.sizes).toHaveLength(4);
   });
 });
 

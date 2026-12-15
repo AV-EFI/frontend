@@ -36,6 +36,7 @@ import { useIntersectionObserver } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import topIssuersData from '~/data/top-issuers.json';
 import issuerImagesData from '~/data/issuer-images.json';
+import { getIssuerLogoSrc } from '~/utils/issuerLogo';
 
 const { t } = useI18n();
 
@@ -69,7 +70,7 @@ const issuerPlaceholderItems = computed(() => {
             works: issuer.category_counts?.['avefi:WorkVariant'] ?? 0,
             manifestations: issuer.category_counts?.['avefi:Manifestation'] ?? issuer.doc_count ?? 0,
             items: issuer.category_counts?.['avefi:Item'] ?? 0,
-            image: imageInfo?.image || fallback.image,
+            image: getIssuerLogoSrc(issuer.id, 'max') || imageInfo?.image || fallback.image,
             alt: imageInfo?.alt || `${issuer.name} ${t('press.assetTypes.logo')}`
         };
     });

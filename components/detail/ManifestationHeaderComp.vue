@@ -4,7 +4,8 @@
             <h4 class="col-span-full text-xs text-base-content/70" aria-hidden="true">
                 {{ manifestation?.handle }}
             </h4>
-            <h4 :id="headingId || undefined" class="col-span-full font-semibold text-base-content my-1">
+            <h4 :id="headingId || undefined" class="col-span-full flex items-center gap-2 font-semibold text-base-content my-1">
+                <GlobalIssuerLogoComp :issuer-id="manifestation?.has_record?.described_by?.has_issuer_id" />
                 {{ manifestation?.has_record?.described_by?.has_issuer_name }}
             </h4>
 
@@ -54,11 +55,13 @@
                     <p>
                         {{ manifestation?.has_record?.has_primary_title?.has_name }}
                     </p>
-                    <p class="font-normal">
+                    <p class="flex items-center gap-2 font-normal">
+                        <GlobalIssuerLogoComp :issuer-id="manifestation?.has_record?.described_by?.has_issuer_id" />
                         {{ manifestation?.has_record?.described_by?.has_issuer_name }}
                     </p>
                 </span>
-                <span v-else>
+                <span v-else class="flex items-center gap-2">
+                    <GlobalIssuerLogoComp :issuer-id="manifestation?.has_record?.described_by?.has_issuer_id" />
                     {{ manifestation?.has_record?.described_by?.has_issuer_name }}
                 </span>
             </h4>

@@ -44,11 +44,15 @@ export function parseIiifPath(pathname: string): IiifRequest | undefined {
   };
 }
 
-/** Allowed widths that do not enlarge the source; a source smaller than all of them is offered as is. */
+/**
+ * Allowed widths that do not enlarge the source. A source narrower than the largest allowed width
+ * is also offered at its own width, so small originals stay available at full size.
+ */
 export function listIiifSizes(sourceWidth: number, sourceHeight: number): IiifSize[] {
-  const widths = IIIF_SIZE_WIDTHS.filter((width) => width <= sourceWidth);
-  const offered = widths.length ? widths : [sourceWidth];
-  return offered.map((width) => ({ width, height: Math.round((sourceHeight * width) / sourceWidth) }));
+  const largestWidth = Math.max(...IIIF_SIZE_WIDTHS);
+  const widths: number[] = IIIF_SIZE_WIDTHS.filter((width) => width <= sourceWidth);
+  if (sourceWidth < largestWidth && !widths.includes(sourceWidth)) widths.push(sourceWidth);
+  return widths.map((width) => ({ width, height: Math.round((sourceHeight * width) / sourceWidth) }));
 }
 
 /** Resolves `max` to the largest offered width; undefined when the width is not offered. */
