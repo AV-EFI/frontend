@@ -31,8 +31,9 @@
                             </div>
                             <GlobalClipboardComp :display-text="m.handle" class="text-xs dark:hover:text-gray-400"
                                                  :aria-label="$t('copyManifestationHandle')" key-text="avefi:AVefiResource" :dark-bg="false" />
-                            <div class="text-sm font-medium mt-0.5" tabindex="0"
+                            <div class="flex items-center gap-2 text-sm font-medium mt-0.5" tabindex="0"
                                  :aria-label="`${$t('issuer')}: ${m.has_record?.described_by?.has_issuer_name || $t('unknownIssuer')}`">
+                                <GlobalIssuerLogoComp :issuer-id="m.has_record?.described_by?.has_issuer_id" />
                                 {{ m.has_record?.described_by?.has_issuer_name || $t('unknownIssuer') }}
                             </div>
                             <SearchGenericIconList :data="m" level="manifestation" density="compact" />

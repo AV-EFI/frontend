@@ -185,8 +185,10 @@
                                         <div class="text-xs font-semibold text-base-content/70 flex flex-col items-center gap-1">
                                             <span class="text-base-content/90 text-left w-full">{{ $t('fromManifestation') }}</span>
                                             <span v-if="row.mf?.has_record?.described_by?.has_issuer_name"
-                                                  class="text-base-content font-normal text-left w-full">
-                                                <Icon class="mr-1" name="tabler:building"></Icon>
+                                                  class="flex items-center gap-2 text-base-content font-normal text-left w-full">
+                                                <GlobalIssuerLogoComp v-if="getIssuerLogoSrc(row.mf?.has_record?.described_by?.has_issuer_id, 64)"
+                                                                      :issuer-id="row.mf?.has_record?.described_by?.has_issuer_id" />
+                                                <Icon v-else class="mr-1" name="tabler:building"></Icon>
                                                 {{ row.mf?.has_record?.described_by?.has_issuer_name }}
                                             </span>
                                             <span v-if="isManifestationEmpty(row.mf)" class="badge badge-warning badge-xs ml-1"
@@ -237,6 +239,7 @@
 <script setup lang="ts">
 import { safeHref } from '~/utils/safeUrl';
 import { sanitizeHighlightHtml } from '~/utils/safeHtml';
+import { getIssuerLogoSrc } from '~/utils/issuerLogo';
 import { allItemsEmpty, isItemEmpty, has, get, buildRows } from '@/composables/useItemEmpty';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import type { PropType } from 'vue';

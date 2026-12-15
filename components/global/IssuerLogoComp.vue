@@ -1,8 +1,8 @@
 <template>
     <span v-if="src && !failed"
-          class="inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-base-300 bg-white align-middle"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-base-300 bg-white align-middle"
           aria-hidden="true">
-        <img :src="src" alt="" class="h-full w-full object-contain p-0.5" loading="lazy" decoding="async"
+        <img :src="src" alt="" class="h-full w-full object-contain p-[15%]" loading="lazy" decoding="async"
              @error="failed = true" />
     </span>
 </template>
