@@ -269,6 +269,7 @@
 
 <script setup lang="ts">
 import { safeHref } from '~/utils/safeUrl';
+import { IIIF_THUMBNAIL_WIDTH, iiifImageUrl } from '~/utils/iiif';
 import { getFacetIcon } from '~/models/interfaces/manual/IFacetIconMapping';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -414,36 +415,19 @@ function getMaterialDomId(material: DisplayFilmRelatedMaterial): string {
     return `film-related-material-${slug}`;
 }
 
-const image = useImage();
-const failedPreviewSources = ref(new Set<string>());
+const failedPreviewHandles = ref(new Set<string>());
 
-// Visitors never load data-provider images directly: only hosts the image proxy accepts are shown.
-function isProxiedImageHost(url: string): boolean {
-    try {
-        return image.options.domains.includes(new URL(url).host);
-    } catch {
-        return false;
-    }
-}
-
-function getPreviewSource(material: DisplayFilmRelatedMaterial): string | undefined {
-    const source = safeHref(material.has_mediaresource?.has_webresource);
-    if (!source || failedPreviewSources.value.has(source) || !isProxiedImageHost(source)) {
+// Visitors never load data-provider images directly: the image service under /iiif delivers a
+// scaled copy. It answers 404 for sources it does not serve, which falls back to the placeholder.
+function getPreviewSrc(material: DisplayFilmRelatedMaterial): string | undefined {
+    if (!safeHref(material.has_mediaresource?.has_webresource) || failedPreviewHandles.value.has(material.handle)) {
         return undefined;
     }
-    return source;
-}
-
-function getPreviewSrc(material: DisplayFilmRelatedMaterial): string | undefined {
-    const source = getPreviewSource(material);
-    return source ? image(source, {}, { preset: 'materialPreview' }) : undefined;
+    return iiifImageUrl(material.handle, IIIF_THUMBNAIL_WIDTH);
 }
 
 function markPreviewFailed(material: DisplayFilmRelatedMaterial): void {
-    const source = getPreviewSource(material);
-    if (source) {
-        failedPreviewSources.value.add(source);
-    }
+    failedPreviewHandles.value.add(material.handle);
 }
 
 function getLandingPageHref(material: DisplayFilmRelatedMaterial): string | undefined {

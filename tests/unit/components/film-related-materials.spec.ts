@@ -15,14 +15,6 @@ vi.mock('vue-i18n', () => ({
   }),
 }));
 
-const PROXIED_IMAGE_HOST = 'images.example.org';
-
-vi.stubGlobal('useImage', () => Object.assign(
-  (source: string, _modifiers: object, { preset }: { preset: string }) =>
-    `/_ipx/${preset}/${encodeURIComponent(source)}`,
-  { options: { domains: [PROXIED_IMAGE_HOST] } },
-));
-
 const ISIL = 'https://w3id.org/isil/DE-MUS-407010';
 
 const poster: DisplayFilmRelatedMaterial = {
@@ -181,12 +173,12 @@ describe('FilmRelatedMaterialsComp', () => {
     expect(wrapper.findAll('[role="listitem"]')).toHaveLength(2);
   });
 
-  test('links the data provider landing page and shows the media file through the image proxy', () => {
+  test('links the data provider landing page and shows the media file through the image service', () => {
     const items = mountComponent().findAll('[role="listitem"]');
 
     expect(items[0]?.get('a').attributes('href')).toBe('https://provider.example.org/record/1');
     expect(items[0]?.get('img').attributes('src'))
-      .toBe(`/_ipx/materialPreview/${encodeURIComponent('https://images.example.org/poster-a')}`);
+      .toBe('/iiif/21.11155%2FFBM-1/full/384,/0/default.webp');
     expect(items[0]?.get('img').attributes('alt')).toBe('Alternative text A');
     expect(items[1]?.find('a').exists()).toBe(false);
     expect(items[1]?.find('img').exists()).toBe(false);
@@ -197,16 +189,6 @@ describe('FilmRelatedMaterialsComp', () => {
     const item = mountComponent([poster]).get('[role="listitem"]');
 
     await item.get('img').trigger('error');
-
-    expect(item.find('img').exists()).toBe(false);
-    expect(item.find('.material-thumbnail__placeholder').exists()).toBe(true);
-  });
-
-  test('shows the placeholder instead of loading images from hosts the proxy does not accept', () => {
-    const item = mountComponent([{
-      ...poster,
-      has_mediaresource: { has_webresource: 'https://unlisted.example.org/poster-a' },
-    }]).get('[role="listitem"]');
 
     expect(item.find('img').exists()).toBe(false);
     expect(item.find('.material-thumbnail__placeholder').exists()).toBe(true);

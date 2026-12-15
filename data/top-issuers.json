@@ -4,6 +4,7 @@
     {
       "name": "Haus des Dokumentarfilms",
       "id": "https://w3id.org/isil/DE-2282",
+      "pid": "21.11155/HDF",
       "doc_count": 12627,
       "category_counts": {
         "avefi:WorkVariant": 3271,
@@ -14,6 +15,7 @@
     {
       "name": "Technische Informationsbibliothek (TIB)",
       "id": "https://w3id.org/isil/DE-89",
+      "pid": "21.11155/TIB",
       "doc_count": 5462,
       "category_counts": {
         "avefi:WorkVariant": 5483,
@@ -24,6 +26,7 @@
     {
       "name": "Filmmuseum der Landeshauptstadt Düsseldorf",
       "id": "https://w3id.org/isil/DE-MUS-432511",
+      "pid": "21.11155/FMD",
       "doc_count": 2936,
       "category_counts": {
         "avefi:WorkVariant": 2230,
@@ -34,6 +37,7 @@
     {
       "name": "Deutsche Kinemathek - Museum für Film und Fernsehen",
       "id": "https://w3id.org/isil/DE-MUS-407010",
+      "pid": "21.11155/SDK",
       "doc_count": 2652,
       "category_counts": {
         "avefi:WorkVariant": 1758,

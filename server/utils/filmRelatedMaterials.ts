@@ -51,6 +51,23 @@ function loadMockupEntries(): Promise<MockupEntry[]> {
   return mockupEntries;
 }
 
+let imageSourcesByHandle: Promise<Map<string, string>> | undefined;
+
+/** Original image URL of a material, as delivered by the data provider; undefined if it has none. */
+export async function getMaterialImageSource(handle: string): Promise<string | undefined> {
+  imageSourcesByHandle ??= loadMockupEntries()
+    .then((entries) => new Map(entries.flatMap(({ has_record: record }) => {
+      const recordHandle = getAVefiHandle(record);
+      const source = record.has_mediaresource?.has_webresource;
+      return recordHandle && source ? [[normalizeHandle(recordHandle), source] as const] : [];
+    })))
+    .catch((error) => {
+      imageSourcesByHandle = undefined;
+      throw error;
+    });
+  return (await imageSourcesByHandle).get(normalizeHandle(handle));
+}
+
 export async function getFilmRelatedMaterialsForWork(workVariantId: string): Promise<DisplayFilmRelatedMaterial[]> {
   return selectFilmRelatedMaterials(await loadMockupEntries(), workVariantId);
 }

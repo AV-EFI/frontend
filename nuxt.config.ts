@@ -346,6 +346,11 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     cspReportOnly: process.env.CSP_REPORT_ONLY === 'true',
+    iiif: {
+      // Hosts the image service may fetch originals from (comma-separated); NUXT_IIIF_SOURCE_HOSTS overrides.
+      // Test data uses picsum.photos placeholders (#244), which hand over to fastly.picsum.photos.
+      sourceHosts: 'picsum.photos,fastly.picsum.photos',
+    },
     public: {
       // release switches
       releaseMode,
