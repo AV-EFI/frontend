@@ -345,6 +345,7 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    cspReportOnly: process.env.CSP_REPORT_ONLY === 'true',
     public: {
       // release switches
       releaseMode,
