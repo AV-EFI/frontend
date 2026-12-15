@@ -6,7 +6,7 @@ vi.mock('h3', () => ({
   setResponseHeader: (_event: object, name: string, value: string) => responseHeaders.set(name, value),
 }));
 
-async function runBeforeResponseHook() {
+async function runBeforeResponseHook(config: Record<string, unknown> = {}) {
   let hook: ((event: object) => void) | undefined;
   const nitroApp = {
     hooks: {
@@ -15,6 +15,7 @@ async function runBeforeResponseHook() {
       },
     },
   };
+  vi.stubGlobal('useRuntimeConfig', () => ({ public: { matomoUrl: 'https://matomo.example.org/' }, ...config }));
   vi.stubGlobal('defineNitroPlugin', (plugin: (app: typeof nitroApp) => void) => plugin);
   const { default: plugin } = await import('~/server/plugins/security-headers');
   (plugin as unknown as (app: typeof nitroApp) => void)(nitroApp);
@@ -52,6 +53,16 @@ describe('security-headers plugin', () => {
       expect.arrayContaining(['strict-transport-security']),
     );
     expect(responseHeaders.has('X-Frame-Options')).toBe(false);
+    expect(responseHeaders.has('Content-Security-Policy')).toBe(false);
+  });
+
+  test('sends the report-only policy once it is enabled, with Matomo and the schema docs', async () => {
+    await runBeforeResponseHook({ cspReportOnly: true });
+
+    const policy = responseHeaders.get('Content-Security-Policy-Report-Only') ?? '';
+    expect(policy).toContain("script-src 'self' 'unsafe-inline' https://matomo.example.org");
+    expect(policy).toContain('frame-src \'self\' https://av-efi.github.io');
+    expect(policy).toContain("frame-ancestors 'self'");
     expect(responseHeaders.has('Content-Security-Policy')).toBe(false);
   });
 });

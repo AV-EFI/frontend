@@ -224,7 +224,7 @@ weekly_security_prep:
 .build_docker:
   stage: build
   script:
-    - if [ "$CI_ENVIRONMENT_NAME" = "testbed" ]; then export NUXT_PUBLIC_LOGIN_ENABLED=true; else export NUXT_PUBLIC_LOGIN_ENABLED=false; fi
+    - if [ "$CI_ENVIRONMENT_NAME" = "testbed" ]; then export NUXT_PUBLIC_LOGIN_ENABLED=true CSP_REPORT_ONLY=true; else export NUXT_PUBLIC_LOGIN_ENABLED=false CSP_REPORT_ONLY=false; fi
     - case "$CI_ENVIRONMENT_NAME" in testbed|production) export NUXT_PUBLIC_NEWS_ENABLED="${NUXT_PUBLIC_NEWS_ENABLED:-true}" ;; *) export NUXT_PUBLIC_NEWS_ENABLED=false ;; esac
     - grep -vi secret .env.tmpl | envsubst > .env
     - export NODE_OPTIONS="--max-old-space-size=4096"   # 🟢 Increase Node heap size
@@ -262,7 +262,7 @@ build_docker-production:
     - cp "$SSH_KNOWN_HOSTS" ~/.ssh/known_hosts
     - chmod 600 ~/.ssh/known_hosts
   script:
-    - if [ "$CI_ENVIRONMENT_NAME" = "testbed" ]; then export NUXT_PUBLIC_LOGIN_ENABLED=true; else export NUXT_PUBLIC_LOGIN_ENABLED=false; fi
+    - if [ "$CI_ENVIRONMENT_NAME" = "testbed" ]; then export NUXT_PUBLIC_LOGIN_ENABLED=true CSP_REPORT_ONLY=true; else export NUXT_PUBLIC_LOGIN_ENABLED=false CSP_REPORT_ONLY=false; fi
     - case "$CI_ENVIRONMENT_NAME" in testbed|production) export NUXT_PUBLIC_NEWS_ENABLED="${NUXT_PUBLIC_NEWS_ENABLED:-true}" ;; *) export NUXT_PUBLIC_NEWS_ENABLED=false ;; esac
     - envsubst < docker-compose.tmpl > docker-compose.yml
     - cat docker-compose.yml
