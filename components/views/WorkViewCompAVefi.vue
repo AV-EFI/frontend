@@ -47,50 +47,10 @@
                     </p>
                 </div>
                 <nav id="work-navigation-drawer" :aria-label="$t('workNavigation')" class="max-h-[calc(100vh-8rem)] overflow-y-auto p-2">
-                    <ol class="menu work-section-menu w-full p-0">
-                        <li v-for="item in workVariantNavigationItems" :key="item.id">
-                            <button
-                                type="button"
-                                class="work-section-menu-item"
-                                :class="{ 'work-section-menu-item--work': item.kind === 'work' }"
-                                @click="scrollToId(item.id); drawerOpen = false"
-                            >
-                                <span class="work-section-menu-marker" aria-hidden="true">
-                                    <Icon :name="item.icon" class="h-4 w-4" aria-hidden="true" />
-                                </span>
-                                <span class="min-w-0 flex-1">
-                                    <span class="block truncate">{{ item.label }}</span>
-                                    <span v-if="item.description" class="block truncate text-xs text-base-content/60">
-                                        {{ item.description }}
-                                    </span>
-                                </span>
-                                <span v-if="typeof item.count === 'number'" class="badge badge-sm badge-outline">
-                                    {{ item.count }}
-                                </span>
-                            </button>
-                        </li>
-                        <li v-if="collectionNavigationItems.length" class="work-section-menu-separator" aria-hidden="true"></li>
-                        <li v-for="item in collectionNavigationItems" :key="item.id">
-                            <button
-                                type="button"
-                                class="work-section-menu-item"
-                                @click="scrollToId(item.id); drawerOpen = false"
-                            >
-                                <span class="work-section-menu-marker" aria-hidden="true">
-                                    <Icon :name="item.icon" class="h-4 w-4" aria-hidden="true" />
-                                </span>
-                                <span class="min-w-0 flex-1">
-                                    <span class="block truncate">{{ item.label }}</span>
-                                    <span v-if="item.description" class="block truncate text-xs text-base-content/60">
-                                        {{ item.description }}
-                                    </span>
-                                </span>
-                                <span v-if="typeof item.count === 'number'" class="badge badge-sm badge-outline">
-                                    {{ item.count }}
-                                </span>
-                            </button>
-                        </li>
-                    </ol>
+                    <DetailWorkNavigationMenu
+                        :items="workNavigationItems"
+                        @select="scrollToId($event); drawerOpen = false"
+                    />
                 </nav>
             </div>
         </div>
@@ -128,50 +88,7 @@
                             </p>
                         </div>
                         <nav id="work-navigation-desktop-menu" :aria-label="$t('workNavigation')" class="min-h-0 flex-1 overflow-y-auto p-2">
-                            <ol class="menu work-section-menu w-full p-0">
-                                <li v-for="item in workVariantNavigationItems" :key="item.id">
-                                    <button
-                                        type="button"
-                                        class="work-section-menu-item"
-                                        :class="{ 'work-section-menu-item--work': item.kind === 'work' }"
-                                        @click="scrollToId(item.id)"
-                                    >
-                                        <span class="work-section-menu-marker" aria-hidden="true">
-                                            <Icon :name="item.icon" class="h-4 w-4" aria-hidden="true" />
-                                        </span>
-                                        <span class="min-w-0 flex-1">
-                                            <span class="block truncate">{{ item.label }}</span>
-                                            <span v-if="item.description" class="block truncate text-xs text-base-content/60">
-                                                {{ item.description }}
-                                            </span>
-                                        </span>
-                                        <span v-if="typeof item.count === 'number'" class="badge badge-sm badge-outline">
-                                            {{ item.count }}
-                                        </span>
-                                    </button>
-                                </li>
-                                <li v-if="collectionNavigationItems.length" class="work-section-menu-separator" aria-hidden="true"></li>
-                                <li v-for="item in collectionNavigationItems" :key="item.id">
-                                    <button
-                                        type="button"
-                                        class="work-section-menu-item"
-                                        @click="scrollToId(item.id)"
-                                    >
-                                        <span class="work-section-menu-marker" aria-hidden="true">
-                                            <Icon :name="item.icon" class="h-4 w-4" aria-hidden="true" />
-                                        </span>
-                                        <span class="min-w-0 flex-1">
-                                            <span class="block truncate">{{ item.label }}</span>
-                                            <span v-if="item.description" class="block truncate text-xs text-base-content/60">
-                                                {{ item.description }}
-                                            </span>
-                                        </span>
-                                        <span v-if="typeof item.count === 'number'" class="badge badge-sm badge-outline">
-                                            {{ item.count }}
-                                        </span>
-                                    </button>
-                                </li>
-                            </ol>
+                            <DetailWorkNavigationMenu :items="workNavigationItems" @select="scrollToId" />
                         </nav>
                     </div>
                 </aside>
@@ -405,174 +322,17 @@
                                             </div>
                                         </header>
 
-                                        <div class="mt-4 flex flex-col gap-3">
-                                            <div class="form-control flex flex-col items-start min-w-0 md:w-80">
-                                                <span class="label w-full pb-1">
-                                                    <span class="label-text text-xs">{{ $t('viewType') }}</span>
-                                                </span>
-                                                <div class="join w-full md:w-auto">
-                                                    <button
-                                                        type="button"
-                                                        class="btn btn-sm join-item flex-1 md:flex-none md:min-w-32"
-                                                        :class="filterDropdownViewMode === 'list' ? 'btn-primary' : 'btn-outline'"
-                                                        :aria-pressed="filterDropdownViewMode === 'list' ? 'true' : 'false'"
-                                                        @click="setFilterDropdownViewMode('list')"
-                                                    >
-                                                        {{ $t('filterViewList') }}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        class="btn btn-sm join-item flex-1 md:flex-none md:min-w-32"
-                                                        :class="filterDropdownViewMode === 'badges' ? 'btn-primary' : 'btn-outline'"
-                                                        :aria-pressed="filterDropdownViewMode === 'badges' ? 'true' : 'false'"
-                                                        @click="setFilterDropdownViewMode('badges')"
-                                                    >
-                                                        {{ $t('filterViewBadges') }}
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div
-                                                class="form-control flex flex-col items-start min-w-0"
-                                                :class="filterDropdownViewMode === 'list' ? 'md:w-96' : 'w-full'"
-                                            >
-                                                <span class="label w-full pb-1">
-                                                    <span class="label-text text-xs">{{ $t('filterItemsAndManifestations') }}</span>
-                                                </span>
-                                                <p id="manifestation-filter-help" class="sr-only">
-                                                    {{ $t('filterItemsAndManifestationsHelp') }}
-                                                </p>
-
-                                                <!-- Dropdown mode -->
-                                                <div v-if="filterDropdownViewMode === 'list'" class="relative w-full min-w-0" ref="filterDropdownRef">
-                                                    <button
-                                                        ref="filterDropdownButtonRef"
-                                                        type="button"
-                                                        class="btn btn-outline w-full justify-between"
-                                                        :aria-label="$t('filterItemsAndManifestations')"
-                                                        :aria-expanded="filterDropdownOpen ? 'true' : 'false'"
-                                                        aria-controls="manifestation-filter-options"
-                                                        aria-describedby="manifestation-filter-help"
-                                                        @click="toggleFilterDropdown"
-                                                        @keydown.down.prevent="openFilterDropdownAndFocus(0)"
-                                                        @keydown.up.prevent="openFilterDropdownAndFocus(-1)"
-                                                        @keydown.escape.stop="closeFilterDropdown(false)"
-                                                    >
-                                                        <span class="truncate">
-                                                            {{
-                                                                searchQuery.length > 0
-                                                                    ? `${$t('filterItemsAndManifestations')} (${searchQuery.length})`
-                                                                    : $t('filterItemsAndManifestations')
-                                                            }}
-                                                        </span>
-                                                        <Icon
-                                                            :name="filterDropdownOpen ? 'tabler:chevron-up' : 'tabler:chevron-down'"
-                                                            aria-hidden="true"
-                                                        />
-                                                    </button>
-
-                                                    <div
-                                                        v-if="filterDropdownOpen"
-                                                        id="manifestation-filter-options"
-                                                        class="absolute z-30 mt-1 w-full rounded-md border border-base-300 bg-base-100 shadow-lg"
-                                                        @keydown="onFilterDropdownKeydown"
-                                                    >
-                                                        <fieldset class="max-h-72 flex flex-col overflow-auto p-2">
-                                                            <legend class="sr-only">{{ $t('filterItemsAndManifestations') }}</legend>
-                                                            <label
-                                                                v-for="(suggestion, suggestionIndex) in suggestionsForManifestations"
-                                                                :key="suggestion"
-                                                                class="label cursor-pointer justify-start gap-3 py-2"
-                                                                :title="suggestionFilterLabel(suggestion)"
-                                                            >
-                                                                <input
-                                                                    :ref="(el) => setFilterOptionRef(el, suggestionIndex)"
-                                                                    type="checkbox"
-                                                                    class="checkbox checkbox-sm"
-                                                                    :checked="searchQuery.includes(suggestion)"
-                                                                    :aria-label="`${$t('filter')}: ${suggestionFilterLabel(suggestion)}`"
-                                                                    @change="toggleSuggestion(suggestion)"
-                                                                />
-                                                                <Icon :name="suggestionIconName(suggestion)" class="icon-inline text-primary" aria-hidden="true" />
-                                                                <span class="label-text min-w-0">
-                                                                    <span class="block truncate">
-                                                                        {{ translatedFacetLabel(suggestion) }}
-                                                                    </span>
-                                                                    <span class="block text-xs font-normal text-base-content/60">
-                                                                        {{ suggestionFilterContextLabel(suggestion) }}
-                                                                    </span>
-                                                                </span>
-                                                            </label>
-                                                        </fieldset>
-                                                    </div>
-                                                </div>
-
-                                                <!-- Badge mode (standalone, not inside dropdown) -->
-                                                <div v-else class="rounded-md border border-base-300 bg-base-100 p-1.5 relative w-full min-w-0">
-                                                    <div
-                                                        ref="badgeScrollerEl"
-                                                        class="overflow-x-auto overflow-y-hidden py-2"
-                                                        :class="{ 'pr-14': badgesCanScrollMore }"
-                                                        @scroll.passive="updateBadgesScrollState"
-                                                    >
-                                                        <div ref="badgeScrollerContentEl" class="flex flex-nowrap items-center gap-1 min-w-max">
-                                                            <button
-                                                                v-for="suggestion in suggestionsForManifestations"
-                                                                :key="suggestion"
-                                                                type="button"
-                                                                class="badge badge-outline h-7 min-h-0 gap-1 px-1.5 text-xs cursor-pointer shrink-0"
-                                                                :class="searchQuery.includes(suggestion) ? 'badge-primary' : ''"
-                                                                :aria-pressed="searchQuery.includes(suggestion) ? 'true' : 'false'"
-                                                                :title="$t(suggestion) !== suggestion ? $t(suggestion) : suggestion"
-                                                                @click="toggleSuggestion(suggestion)"
-                                                            >
-                                                                <Icon :name="suggestionIconName(suggestion)" class="w-3 h-3" aria-hidden="true" />
-                                                                <span class="truncate max-w-32 leading-tight">
-                                                                    {{ $t(suggestion) !== suggestion ? $t(suggestion) : suggestion }}
-                                                                </span>
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                    <template v-if="badgesCanScrollMore">
-                                                        <div class="pointer-events-none absolute inset-y-0 right-0 w-14 bg-linear-to-l from-base-100 to-transparent"></div>
-                                                        <button
-                                                            type="button"
-                                                            class="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm px-1 text-[10px] uppercase tracking-wide text-base-content/60 hover:text-base-content focus-visible:outline-2 focus-visible:outline-primary"
-                                                            @click="scrollBadgesForward"
-                                                        >
-                                                            {{ $t('filterScrollForMore') }}
-                                                        </button>
-                                                    </template>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-                                            <div v-if="searchQuery.length > 0" class="flex flex-wrap gap-1" :aria-label="$t('selectedFilters')">
-                                                <span v-for="selected in searchQuery" :key="selected" class="badge badge-outline gap-1">
-                                                    <Icon :name="suggestionIconName(selected)" class="w-3.5 h-3.5" aria-hidden="true" />
-                                                    {{ $t(selected) !== selected ? $t(selected) : selected }}
-                                                    <button
-                                                        type="button"
-                                                        class="btn btn-ghost btn-xs px-1 min-h-0 h-auto"
-                                                        :aria-label="`${$t('remove')}: ${selected}`"
-                                                        @click="removeSuggestion(selected)"
-                                                    >
-                                                        &times;
-                                                    </button>
-                                                </span>
-                                            </div>
-                                            <p class="ml-auto text-sm text-base-content/70" role="status">
-                                                {{ filteredManifestations.length }} {{ $t('results') }}
-                                            </p>
-                                        </div>
+                                        <DetailManifestationFilterComp
+                                            :suggestions="suggestions"
+                                            :selected="selectedSuggestions"
+                                            :result-count="filteredManifestations.length"
+                                            @toggle="toggleSuggestion"
+                                            @remove="removeSuggestion"
+                                        />
 
                                         <ClientOnly>
-                                            <div v-if="loading" class="flex justify-center items-center min-h-30">
-                                                <span class="loading loading-spinner loading-lg text-primary" />
-                                            </div>
                                             <div
-                                                v-else-if="filteredManifestations.length === 0"
+                                                v-if="filteredManifestations.length === 0"
                                                 class="alert alert-info mt-3"
                                                 role="status"
                                                 :aria-label="$t('noResults')"
@@ -632,7 +392,7 @@
                 <!-- 12 Letzte Bearbeitung -->
                 <div v-if="dataObject?.compound_record?._source?.['@timestamp']" id="last-edit" class="w-full m-4 justify-center items-center">
                     <DetailKeyValueComp class="col-span-full mx-auto" keytxt="lastedit" :clip="false"
-                                        :valtxt="formatTimestamp(dataObject.compound_record._source['@timestamp'])" />
+                                        :valtxt="formatTimestamp(dataObject.compound_record._source['@timestamp'], locale)" />
                 </div>
             </div>
         </div>
@@ -641,13 +401,10 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue";
-import { useResizeObserver } from '@vueuse/core';
 import type { IAVefiManifestation } from "~/models/interfaces/generated/IAVefiManifestation";
 import type { IAVefiItem } from "~/models/interfaces/generated/IAVefiItem";
 import type {
     WorkVariant,
-    Event as AVefiEvent,
-    Activity,
     AuthorityResource,
     MovingImageResource,
     GeographicName,
@@ -655,11 +412,17 @@ import type {
 } from "~/models/interfaces/schema/avefi_schema_type_utils";
 import type { Part } from './WorkViewCompParts.vue';
 import { useLocalizedPlaceLabel } from '~/composables/useLocalizedPlaceLabel';
-import { getFacetIcon } from '~/models/interfaces/manual/IFacetIconMapping';
+import DetailManifestationFilterComp from '~/components/detail/ManifestationFilterComp.vue';
+import DetailWorkNavigationMenu, { type WorkNavigationItem } from '~/components/detail/WorkNavigationMenu.vue';
+import { useManifestationFilter } from '~/composables/useManifestationFilter';
+import { useProductionSummaryBar } from '~/composables/useProductionSummaryBar';
+import { uniqueValues } from '~/utils/facetValues';
+import { formatTimestamp } from '~/utils/formatTimestamp';
+import { agentNames, DIRECTOR_TYPES } from '~/utils/recordAgents';
 import { useFilmRelatedMaterials } from '~/composables/useFilmRelatedMaterials';
 import { patchUserPreferences, readUserPreferences } from '~/utils/userPreferences';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { getLocalizedPlaceLabel } = useLocalizedPlaceLabel();
 
 // Enable hash navigation for manifestations and items
@@ -669,32 +432,13 @@ useHash();
 // actually returns, so it's added back on here rather than hand-modelling the wrapper.
 type Item = IAVefiItem;
 type Manifestation = IAVefiManifestation & { items?: Item[] };
-// Base Event doesn't carry `type` — only its subclasses (ProductionEvent etc.) do —
-// but has_event is stored as plain Event[], so widen it rather than importing every subtype.
-type Event = AVefiEvent & { type?: string };
 type DetailTab = 'manifestations' | 'filmRelatedMaterials';
-type WorkNavigationItem = {
-    id: string;
-    label: string;
-    icon: string;
-    count?: number;
-    description?: string;
-    kind: 'work' | 'collection';
-};
 type WorkContextRow = {
     key: string;
     label: string;
     value: string;
     icon: string;
 };
-interface NormalizedEvent {
-    raw: Event;
-    crew: Activity[];
-    cast: Activity[];
-    hasMeta: boolean;
-    showType: boolean;
-}
-
 const desktopDrawerOpen = ref(true);
 const props = defineProps({
     handle: {
@@ -732,13 +476,7 @@ interface DataObject {
     };
 }
 
-// Defensive parse
-let dataObject: DataObject = {};
-try {
-    dataObject = (dataJson.value ?? {}) as DataObject;
-} catch {
-    dataObject = {};
-}
+const dataObject = (dataJson.value ?? {}) as DataObject;
 
 // WorkVariant (optional)
 const mir = (dataObject?.compound_record?._source?.has_record ?? null) as WorkVariant | null;
@@ -776,469 +514,19 @@ const activeDetailTab = ref<DetailTab>(manifestations.value.length > 0 ? 'manife
 
 function setDetailTab(tab: DetailTab) {
     activeDetailTab.value = tab;
-    if (tab === 'manifestations') activeSection.value = 'manifestations';
-    if (tab === 'filmRelatedMaterials') activeSection.value = 'film-related-materials';
-    pinActiveSection();
 }
 
-// --- Dynamic search state (manifestation / item filter) ---
-const searchQuery = ref<string[]>([]);
-const filterDropdownOpen = ref(false);
-const filterDropdownRef = ref<HTMLElement | null>(null);
-const filterDropdownButtonRef = ref<HTMLButtonElement | null>(null);
-const filterOptionRefs = ref<HTMLInputElement[]>([]);
-const filterDropdownViewMode = ref<'list' | 'badges'>('list');
-const loading = ref(false);
-let loadingTimeout: ReturnType<typeof setTimeout> | null = null;
+const {
+    suggestions,
+    selectedSuggestions,
+    filteredManifestations,
+    toggleSuggestion,
+    removeSuggestion,
+} = useManifestationFilter<Manifestation>(manifestations);
 
 function setWorkNavigationVisible(visible: boolean) {
     desktopDrawerOpen.value = visible;
     patchUserPreferences({ workDetail: { navigationVisible: visible } });
-}
-
-function setFilterDropdownViewMode(mode: 'list' | 'badges') {
-    filterDropdownViewMode.value = mode;
-    if (mode === 'badges') {
-        closeFilterDropdown(false);
-    }
-
-    patchUserPreferences({ workDetail: { filterDropdownViewMode: mode } });
-}
-
-function setFilterOptionRef(el: unknown, index: number) {
-    if (el instanceof HTMLInputElement) {
-        filterOptionRefs.value[index] = el;
-    }
-}
-
-function toggleFilterDropdown() {
-    filterDropdownOpen.value = !filterDropdownOpen.value;
-}
-
-function closeFilterDropdown(returnFocus = true) {
-    filterDropdownOpen.value = false;
-    filterOptionRefs.value = [];
-
-    if (returnFocus) {
-        nextTick(() => filterDropdownButtonRef.value?.focus());
-    }
-}
-
-async function openFilterDropdownAndFocus(index = 0) {
-    filterDropdownOpen.value = true;
-    await nextTick();
-
-    const options = filterOptionRefs.value.filter(Boolean);
-    if (!options.length) return;
-
-    const targetIndex = index < 0 ? options.length - 1 : Math.min(index, options.length - 1);
-    options[targetIndex]?.focus();
-}
-
-function focusFilterOption(index: number) {
-    const options = filterOptionRefs.value.filter(Boolean);
-    if (!options.length) return;
-
-    const normalizedIndex = (index + options.length) % options.length;
-    options[normalizedIndex]?.focus();
-}
-
-function onFilterDropdownKeydown(event: KeyboardEvent) {
-    const options = filterOptionRefs.value.filter(Boolean);
-    const currentIndex = options.findIndex((option) => option === document.activeElement);
-
-    if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        closeFilterDropdown();
-        return;
-    }
-
-    if (!options.length || currentIndex < 0) return;
-
-    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        focusFilterOption(currentIndex + 1);
-    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-        event.preventDefault();
-        focusFilterOption(currentIndex - 1);
-    } else if (event.key === 'Home') {
-        event.preventDefault();
-        focusFilterOption(0);
-    } else if (event.key === 'End') {
-        event.preventDefault();
-        focusFilterOption(options.length - 1);
-    }
-}
-
-function triggerLoading() {
-    loading.value = true;
-
-    if (loadingTimeout) {
-        clearTimeout(loadingTimeout);
-    }
-
-    loadingTimeout = setTimeout(() => {
-        loading.value = false;
-        loadingTimeout = null;
-    }, 600);
-}
-
-function onSearchInput(val: string | string[]) {
-    searchQuery.value = Array.isArray(val) ? val : val ? [val] : [];
-    triggerLoading();
-}
-
-function toggleSuggestion(suggestion: string) {
-    const next = searchQuery.value.includes(suggestion)
-        ? searchQuery.value.filter(value => value !== suggestion)
-        : [...searchQuery.value, suggestion];
-
-    onSearchInput(next);
-}
-
-function removeSuggestion(suggestion: string) {
-    searchQuery.value = searchQuery.value.filter(value => value !== suggestion);
-    onSearchInput(searchQuery.value);
-}
-
-function handleClickOutside(event: MouseEvent) {
-    const target = event.target as Node | null;
-    if (!filterDropdownRef.value || !target) return;
-
-    if (!filterDropdownRef.value.contains(target)) {
-        closeFilterDropdown(false);
-    }
-}
-
-// --- SEARCH / FACET WHITELIST ---
-// Important: paths are relative to the current object passed in.
-// manifestationLevelValues(mf) receives a manifestation object.
-// itemLevelValues(item) receives an item object.
-
-const MANIFESTATION_SEARCH_FIELDS = [
-    "has_record.described_by.has_issuer_name",
-    "has_record.is_manifestation_of",
-    "has_record.has_event.type",
-    "has_record.has_event.category",
-];
-
-const ITEM_SEARCH_FIELDS = [
-    "has_record.has_access_status",
-    "has_record.has_format.type",
-    "has_record.has_colour_type",
-    "has_record.has_sound_type",
-    "has_record.in_language.code",
-    "has_record.element_type",
-];
-
-const FIELD_ICON_KEY: Record<string, string> = {
-    'has_record.described_by.has_issuer_name': 'has_issuer_name',
-    'has_record.is_manifestation_of': 'episode',
-    'has_record.has_event.type': 'manifestation_event_type',
-    'has_record.has_event.category': 'manifestation_event_type',
-    'has_record.has_access_status': 'has_access_status',
-    'has_record.has_format.type': 'has_format_type',
-    'has_record.has_colour_type': 'has_colour_type',
-    'has_record.has_sound_type': 'has_sound_type',
-    'has_record.in_language.code': 'in_language_code',
-    'has_record.element_type': 'item_element_type',
-};
-
-const FILTER_LABEL_KEY_BY_ICON_KEY: Record<string, string> = {
-    has_issuer_name: 'has_issuer_name',
-    episode: 'Episode/Part',
-    manifestation_event_type: 'manifestation_event_type',
-    has_access_status: 'has_access_status',
-    has_format_type: 'has_format_type',
-    has_colour_type: 'has_colour_type',
-    has_sound_type: 'has_sound_type',
-    in_language_code: 'in_language_code',
-    item_element_type: 'item_element_type',
-};
-
-// Recursive shape for values pulled out of the dotted-path walk below.
-type PathValue = string | number | boolean | null | undefined | PathValue[] | { [key: string]: PathValue };
-
-// obj takes `unknown` (not PathValue) because our schema types (Manifestation, Item, ...)
-// are nominal interfaces: TS won't assign them to an index-signature type like PathValue
-// even though they're structurally JSON-like data, so this stays intentionally untyped
-// at the boundary and narrows internally instead.
-function get(obj: unknown, path: string): PathValue {
-    if (!obj || !path) return undefined;
-    const parts = path.split(".");
-    let current: unknown = obj;
-
-    for (let i = 0; i < parts.length; i++) {
-        if (current == null) return undefined;
-        const part = parts[i];
-        if (part === undefined) return undefined;
-
-        if (Array.isArray(current)) {
-            const rest = parts.slice(i).join(".");
-            return current.flatMap((el) => get(el, rest));
-        }
-        if (typeof current !== "object") return undefined;
-        current = (current as Record<string, unknown>)[part];
-    }
-    return current as PathValue;
-}
-
-function pushValue(arr: string[], v: PathValue) {
-    if (v === null || v === undefined) return;
-
-    if (Array.isArray(v)) {
-        for (const x of v) pushValue(arr, x);
-    } else if (typeof v === "object") {
-        if (typeof v.code === "string" && v.code) arr.push(v.code);
-        if (typeof v.type === "string" && v.type) arr.push(v.type);
-    } else {
-        const s = String(v);
-        if (s !== "") arr.push(s);
-    }
-}
-
-function dedupeValues(values: string[]) {
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const s of values) {
-        const trimmed = s.trim();
-        if (!trimmed) continue;
-        const k = trimmed.toLowerCase();
-        if (!seen.has(k)) {
-            seen.add(k);
-            out.push(trimmed);
-        }
-    }
-    return out;
-}
-
-function manifestationLevelValues(mf: Manifestation): string[] {
-    const vals: string[] = [];
-    for (const p of MANIFESTATION_SEARCH_FIELDS) {
-        pushValue(vals, get(mf, p));
-    }
-    return dedupeValues(vals);
-}
-
-function itemLevelValues(item: Item): string[] {
-    const vals: string[] = [];
-    for (const p of ITEM_SEARCH_FIELDS) {
-        pushValue(vals, get(item, p));
-    }
-    return dedupeValues(vals);
-}
-
-function valuesForManifestation(mf: Manifestation): string[] {
-    const manifestationValues = manifestationLevelValues(mf);
-    const itemValues = (Array.isArray(mf?.items) ? mf.items : []).flatMap((item: Item) => itemLevelValues(item));
-    return dedupeValues([...manifestationValues, ...itemValues]);
-}
-
-function valuesForPath(obj: unknown, path: string): string[] {
-    const vals: string[] = [];
-    pushValue(vals, get(obj, path));
-    return dedupeValues(vals);
-}
-
-function queryScope(q: string) {
-    let matchesManifestation = false;
-    let matchesItem = false;
-
-    for (const mf of manifestations.value) {
-        if (!matchesManifestation && manifestationLevelValues(mf).includes(q)) {
-            matchesManifestation = true;
-        }
-
-        if (!matchesItem) {
-            const items = Array.isArray(mf?.items) ? mf.items : [];
-            if (items.some((item: Item) => itemLevelValues(item).includes(q))) {
-                matchesItem = true;
-            }
-        }
-
-        if (matchesManifestation && matchesItem) break;
-    }
-
-    return {
-        manifestation: matchesManifestation,
-        item: matchesItem,
-    };
-}
-
-function translatedFacetLabel(value: string) {
-    return t(value) !== value ? t(value) : value;
-}
-
-function joinLabels(labels: string[]) {
-    return dedupeValues(labels.filter(Boolean)).join(', ');
-}
-
-function suggestionLevelLabels(suggestion: string) {
-    const scope = queryScope(suggestion);
-    const levels: string[] = [];
-    if (scope.manifestation) levels.push(t('manifestationLevel'));
-    if (scope.item) levels.push(t('itemLevel'));
-    return levels;
-}
-
-function suggestionFacetLabels(suggestion: string) {
-    const iconKeys = suggestionIconMap.value.get(suggestion);
-    if (!iconKeys) return [];
-
-    return Array.from(iconKeys).map((iconKey) => {
-        const labelKey = FILTER_LABEL_KEY_BY_ICON_KEY[iconKey] || iconKey;
-        return translatedFacetLabel(labelKey);
-    });
-}
-
-function suggestionFilterContextLabel(suggestion: string) {
-    const labels = [
-        ...suggestionLevelLabels(suggestion),
-        ...suggestionFacetLabels(suggestion),
-    ];
-
-    return joinLabels(labels);
-}
-
-function suggestionFilterLabel(suggestion: string) {
-    const context = suggestionFilterContextLabel(suggestion);
-    const value = translatedFacetLabel(suggestion);
-    return context ? `${context}: ${value}` : value;
-}
-
-const suggestionsForManifestations = computed(() => {
-    const set = new Set<string>();
-
-    for (const mf of manifestations.value) {
-        for (const v of valuesForManifestation(mf)) {
-            const trimmed = v.trim();
-            if (!trimmed) continue;
-            set.add(trimmed);
-            if (set.size >= 100) break;
-        }
-        if (set.size >= 100) break;
-    }
-
-    return Array.from(set)
-        .sort((a, b) => {
-            // Group by facet context first (e.g. all "Format" values together, then all
-            // "Materialart" values together) so screen-reader users navigating the
-            // dropdown with arrow keys don't hit filters of different kinds interleaved
-            // in arbitrary order; only within a group do we fall back to alphabetical.
-            const contextCompare = suggestionFilterContextLabel(a).localeCompare(
-                suggestionFilterContextLabel(b),
-                undefined,
-                { sensitivity: "base" }
-            );
-            if (contextCompare !== 0) return contextCompare;
-
-            return translatedFacetLabel(a).localeCompare(
-                translatedFacetLabel(b),
-                undefined,
-                { sensitivity: "base" }
-            );
-        })
-        .slice(0, 100);
-});
-
-const suggestionIconMap = computed(() => {
-    const sourceMap = new Map<string, Set<string>>();
-
-    for (const mf of manifestations.value) {
-        for (const path of MANIFESTATION_SEARCH_FIELDS) {
-            const iconKey = FIELD_ICON_KEY[path];
-            const values = valuesForPath(mf, path);
-            for (const value of values) {
-                if (!sourceMap.has(value)) sourceMap.set(value, new Set<string>());
-                if (iconKey) sourceMap.get(value)?.add(iconKey);
-            }
-        }
-
-        const items = Array.isArray(mf?.items) ? mf.items : [];
-        for (const item of items) {
-            for (const path of ITEM_SEARCH_FIELDS) {
-                const iconKey = FIELD_ICON_KEY[path];
-                const values = valuesForPath(item, path);
-                for (const value of values) {
-                    if (!sourceMap.has(value)) sourceMap.set(value, new Set<string>());
-                    if (iconKey) sourceMap.get(value)?.add(iconKey);
-                }
-            }
-        }
-    }
-
-    return sourceMap;
-});
-
-function suggestionIconName(suggestion: string) {
-    const iconKeys = suggestionIconMap.value.get(suggestion);
-    const firstIconKey = iconKeys ? Array.from(iconKeys)[0] : undefined;
-    if (firstIconKey) {
-        return getFacetIcon(firstIconKey, 'tabler-filter');
-    }
-
-    const scope = queryScope(suggestion);
-    if (scope.item && !scope.manifestation) return getFacetIcon('item', 'tabler:filter');
-    if (scope.manifestation && !scope.item) return getFacetIcon('manifestation', 'tabler:filter');
-    return 'tabler:filter';
-}
-
-const filteredManifestations = computed<Manifestation[]>(() => {
-    const selected = searchQuery.value;
-
-    if (!Array.isArray(selected) || selected.length === 0) {
-        return manifestations.value;
-    }
-
-    const manifestationQueries = selected.filter((q) => {
-        const scope = queryScope(q);
-        return scope.manifestation;
-    });
-
-    const itemQueries = selected.filter((q) => {
-        const scope = queryScope(q);
-        return scope.item && !scope.manifestation;
-    });
-
-    return manifestations.value
-        .map((mf): Manifestation | null => {
-            const manifestationValues = manifestationLevelValues(mf);
-            const items = Array.isArray(mf.items) ? mf.items : [];
-            const hasManifestationMatch = manifestationQueries.every((q) =>
-                manifestationValues.includes(q)
-            );
-
-            if (!hasManifestationMatch) {
-                return null;
-            }
-
-            if (itemQueries.length === 0) {
-                return { ...mf, items };
-            }
-
-            const filteredItems = items.filter((item: Item) => {
-                const itemValues = itemLevelValues(item);
-                return itemQueries.every((q) => itemValues.includes(q));
-            });
-
-            if (filteredItems.length > 0) {
-                return { ...mf, items: filteredItems };
-            }
-
-            return null;
-        })
-        .filter((mf): mf is Manifestation => mf !== null);
-});
-
-// helpers
-function formatTimestamp(ts: string | number): string {
-    try {
-        const d = new Date(ts);
-        return isNaN(d.getTime()) ? "" : d.toLocaleString("de-DE", { timeZone: "Europe/Berlin" });
-    } catch {
-        return "";
-    }
 }
 
 // Mobile collapse state
@@ -1249,30 +537,10 @@ const mirPanelId = "mir-panel";
 const isMobile = ref(false);
 let mediaQuery: MediaQueryList | null = null;
 let mediaListener: ((e: MediaQueryListEvent) => void) | null = null;
-const navbarSummaryTop = ref('var(--header-height)');
-let navbarResizeObserver: ResizeObserver | null = null;
-const badgeScrollerEl = ref<HTMLElement | null>(null);
-const badgeScrollerContentEl = ref<HTMLElement | null>(null);
-const badgesCanScrollMore = ref(false);
+const { productionInfoOutOfSight, navbarSummaryTop } = useProductionSummaryBar([mirExpanded, isMobile, activeDetailTab]);
 
-function updateBadgesScrollState() {
-    const el = badgeScrollerEl.value;
-    badgesCanScrollMore.value = Boolean(el) && el!.scrollWidth - el!.clientWidth - el!.scrollLeft > 1;
-}
-
-function scrollBadgesForward() {
-    const el = badgeScrollerEl.value;
-    el?.scrollBy({ left: el.clientWidth * 0.8, behavior: 'smooth' });
-}
-
-useResizeObserver([badgeScrollerEl, badgeScrollerContentEl], updateBadgesScrollState);
-
-const productionInfoOutOfSight = ref(false);
-let productionInfoObserver: IntersectionObserver | null = null;
-
-// Drawer + active section
+// Mobile navigation drawer
 const drawerOpen = ref(false);
-const activeSection = ref("");
 
 const workSameAs = computed<AuthorityResource[]>(() => Array.isArray(mir?.same_as) ? mir.same_as : []);
 const workIsPartOf = computed<MovingImageResource[]>(() => Array.isArray(mir?.is_part_of) ? mir.is_part_of : []);
@@ -1290,39 +558,6 @@ const hasSubjects = computed(() => Array.isArray(mir?.has_subject) && mir.has_su
 // records carry the fuller Subject shape (has_name, same_as, ...) that DetailKeyActionRowsComp needs.
 const workSubjects = computed<Subject[]>(() => (mir?.has_subject ?? []) as Subject[]);
 
-// Build the exact list of IDs that actually exist in the DOM (based on FILTERED data)
-const sectionIds = computed<string[]>(() => {
-    const ids: string[] = [];
-
-    if (hasReferencesAndWorkRelations.value) ids.push("references-work-relations");
-    if (hasWorkEvents.value) ids.push("work-events");
-    if (hasAlternativeTitles.value) ids.push("alternative-titles");
-    if (hasGenre.value) ids.push("genre");
-    if (hasSubjects.value) ids.push("subjects");
-    if (manifestations.value.length > 0) ids.push("manifestations");
-    if (hasFilmRelatedMaterials.value) ids.push("film-related-materials");
-
-    for (let idx = 0; idx < filteredManifestations.value.length; idx++) {
-        const mf = filteredManifestations.value[idx];
-        if (!mf) continue;
-        ids.push(getManifestationAnchorId(mf, idx));
-
-        const items = Array.isArray(mf?.items) ? mf.items : [];
-        for (let iidx = 0; iidx < items.length; iidx++) {
-            const item = items[iidx];
-            if (!item) continue;
-            ids.push(getItemAnchorId(item, idx, iidx));
-        }
-    }
-
-    const events = Array.isArray(mir?.has_event) ? mir.has_event : [];
-    for (let eidx = 0; eidx < events.length; eidx++) {
-        ids.push(`event-${eidx}`);
-    }
-
-    return ids;
-});
-
 async function scrollToId(id: string) {
     if (!import.meta.client) return;
 
@@ -1332,8 +567,6 @@ async function scrollToId(id: string) {
 
     const target = document.getElementById(id);
     const nextUrl = `${window.location.pathname}${window.location.search}#${id}`;
-    activeSection.value = id;
-    pinActiveSection(2400);
 
     if (target) {
         const scrollRoot = document.scrollingElement;
@@ -1403,99 +636,8 @@ function syncHashToRequestedHandle() {
     window.dispatchEvent(new Event('hashchange'));
 }
 
-// Robust active section tracking via IntersectionObserver
-let observer: IntersectionObserver | null = null;
-const visibleMap = new Map<string, number>();
-let activeSectionPinnedUntil = 0;
-
-function pinActiveSection(durationMs = 1200) {
-    activeSectionPinnedUntil = Date.now() + durationMs;
-}
-
-/**
- * The summary bar replaces the work-level details once they have scrolled behind the header.
- * While the details are collapsed on mobile, their toggle marks the end of the work level.
- */
-function observeProductionInfo() {
-    if (!import.meta.client || !('IntersectionObserver' in window)) return;
-
-    productionInfoObserver?.disconnect();
-    productionInfoObserver = null;
-
-    const events = document.getElementById('work-events');
-    const target = events && events.getClientRects().length > 0
-        ? events
-        : document.getElementById('work-details-toggle');
-    if (!target || target.getClientRects().length === 0) {
-        productionInfoOutOfSight.value = false;
-        return;
-    }
-
-    const headerBottom = Math.max(Math.round(
-        document.querySelector('header.fixed.top-0')?.getBoundingClientRect().bottom ?? 0
-    ), 0);
-
-    productionInfoObserver = new IntersectionObserver(
-        ([entry]) => {
-            if (!entry) return;
-            productionInfoOutOfSight.value = !entry.isIntersecting
-                && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? headerBottom);
-        },
-        { root: null, rootMargin: `-${headerBottom}px 0px 0px 0px`, threshold: 0 }
-    );
-    productionInfoObserver.observe(target);
-}
-
-watch([mirExpanded, isMobile], () => nextTick(observeProductionInfo));
-
-function updateNavbarSummaryTop() {
-    if (!import.meta.client) return;
-
-    const header = document.querySelector('header.fixed.top-0') as HTMLElement | null;
-    const headerBottom = header?.getBoundingClientRect().bottom;
-    navbarSummaryTop.value = typeof headerBottom === 'number' && headerBottom > 0
-        ? `${Math.round(headerBottom)}px`
-        : 'var(--header-height)';
-    observeProductionInfo();
-}
-
-function splitActivities(evt: Event) {
-    const activities = Array.isArray(evt?.has_activity) ? evt.has_activity : [];
-    const crew: Activity[] = [];
-    const cast: Activity[] = [];
-
-    for (const activity of activities) {
-        if (!activity) continue;
-        if (activity.type === "CastMember") {
-            cast.push(activity);
-        } else {
-            crew.push(activity);
-        }
-    }
-
-    return { crew, cast };
-}
-
-function normalizeEvent(evt: Event): NormalizedEvent {
-    const { crew, cast } = splitActivities(evt);
-    const showType = !crew.length && !cast.length && Boolean(evt?.type);
-    const hasMeta = showType || Boolean(evt?.located_in) || Boolean(evt?.has_date);
-
-    return {
-        raw: evt,
-        crew,
-        cast,
-        hasMeta,
-        showType,
-    };
-}
-
-const normalizedEvents = computed<NormalizedEvent[]>(() => {
-    const events = Array.isArray(mir?.has_event) ? mir.has_event : [];
-    return events.map((evt) => normalizeEvent(evt));
-});
-
-const hasWorkEvents = computed(() => normalizedEvents.value.length > 0);
+const workEvents = computed(() => Array.isArray(mir?.has_event) ? mir.has_event : []);
+const hasWorkEvents = computed(() => workEvents.value.length > 0);
 const productionEvent = computed(() => {
     const events = Array.isArray(mir?.has_event) ? mir.has_event : [];
     return events.find((event) => event?.category === 'avefi:ProductionEvent') || events[0] || null;
@@ -1503,7 +645,7 @@ const productionEvent = computed(() => {
 
 const workProductionPlaces = computed(() => {
     const places = Array.isArray(productionEvent.value?.located_in) ? productionEvent.value.located_in : [];
-    return dedupeValues(places.map((place: GeographicName) => getLocalizedPlaceLabel(place)).filter(Boolean));
+    return uniqueValues(places.map((place: GeographicName) => getLocalizedPlaceLabel(place)).filter(Boolean));
 });
 
 const workProductionYear = computed(() => {
@@ -1518,27 +660,10 @@ const workDirectors = computed(() => {
         : source.directors_or_editors;
 
     if (Array.isArray(topLevelDirectors) && topLevelDirectors.length > 0) {
-        return dedupeValues(topLevelDirectors.map((director) => String(director || '').trim()).filter(Boolean));
+        return uniqueValues(topLevelDirectors.map((director) => String(director || '')));
     }
 
-    const directors: string[] = [];
-    const events = Array.isArray(mir?.has_event) ? mir.has_event : [];
-    for (const event of events) {
-        const activities = Array.isArray(event?.has_activity) ? event.has_activity : [];
-        for (const activity of activities) {
-            if (
-                activity?.category === 'avefi:DirectingActivity' &&
-                ['Director', 'Creator'].includes(activity?.type) &&
-                Array.isArray(activity?.has_agent)
-            ) {
-                for (const agent of activity.has_agent) {
-                    if (agent?.has_name) directors.push(agent.has_name);
-                }
-            }
-        }
-    }
-
-    return dedupeValues(directors);
+    return uniqueValues(agentNames(mir?.has_event, 'avefi:DirectingActivity', DIRECTOR_TYPES));
 });
 
 const workContextRows = computed<WorkContextRow[]>(() => [
@@ -1583,8 +708,8 @@ const navbarSummaryStyle = computed(() => ({
 }));
 
 const productionNavigationLabel = computed(() => {
-    const firstEventCategory = normalizedEvents.value[0]?.raw?.category;
-    if (firstEventCategory) return translatedFacetLabel(firstEventCategory);
+    const firstEventCategory = workEvents.value[0]?.category;
+    if (firstEventCategory) return t(firstEventCategory);
     return t('workEvents');
 });
 
@@ -1633,7 +758,7 @@ const workNavigationItems = computed<WorkNavigationItem[]>(() => {
             id: 'work-events',
             label: productionNavigationLabel.value,
             icon: 'tabler:building-factory',
-            count: normalizedEvents.value.length || undefined,
+            count: workEvents.value.length || undefined,
             kind: 'work',
         });
     }
@@ -1661,14 +786,6 @@ const workNavigationItems = computed<WorkNavigationItem[]>(() => {
 
     return items;
 });
-
-const workVariantNavigationItems = computed(() =>
-    workNavigationItems.value.filter((item) => item.kind === 'work')
-);
-
-const collectionNavigationItems = computed(() =>
-    workNavigationItems.value.filter((item) => item.kind === 'collection')
-);
 
 function isManifestationAnchor(id: string): boolean {
     if (id === 'manifestations') return true;
@@ -1708,75 +825,10 @@ function syncDetailTabToHash() {
     syncDetailTabToId(hashId);
 }
 
-function setActiveFromVisibility() {
-    if (Date.now() < activeSectionPinnedUntil) return;
-
-    let bestId = "";
-    let bestRatio = 0;
-
-    for (const id of sectionIds.value) {
-        const ratio = visibleMap.get(id) ?? 0;
-        if (ratio > bestRatio) {
-            bestRatio = ratio;
-            bestId = id;
-        } else if (ratio === bestRatio && ratio > 0) {
-            bestId = id;
-        }
-    }
-
-    if (bestId) activeSection.value = bestId;
-}
-
-async function initObserver() {
-    if (observer) {
-        observer.disconnect();
-        observer = null;
-    }
-
-    visibleMap.clear();
-
-    await nextTick();
-    observeProductionInfo();
-
-    observer = new IntersectionObserver(
-        (entries) => {
-            for (const entry of entries) {
-                const id = (entry.target as HTMLElement)?.id;
-                if (!id) continue;
-                visibleMap.set(id, entry.isIntersecting ? entry.intersectionRatio : 0);
-            }
-            setActiveFromVisibility();
-        },
-        {
-            root: null,
-            rootMargin: "-20% 0px -60% 0px",
-            threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
-        }
-    );
-
-    for (const id of sectionIds.value) {
-        const el = document.getElementById(id);
-        if (el) observer.observe(el);
-    }
-
-    const currentSection = activeSection.value;
-    if (currentSection && document.getElementById(currentSection)) {
-        return;
-    }
-
-    for (const id of sectionIds.value) {
-        if (document.getElementById(id)) {
-            activeSection.value = id;
-            break;
-        }
-    }
-}
-
 onMounted(() => {
     if (typeof window !== 'undefined') {
         const userPreferences = readUserPreferences();
         desktopDrawerOpen.value = userPreferences.workDetail.navigationVisible;
-        filterDropdownViewMode.value = userPreferences.workDetail.filterDropdownViewMode;
 
         mediaQuery = window.matchMedia("(max-width: 767px)");
         isMobile.value = mediaQuery.matches;
@@ -1788,19 +840,9 @@ onMounted(() => {
         if (mediaQuery.addEventListener) mediaQuery.addEventListener("change", mediaListener);
         else mediaQuery.addListener(mediaListener);
 
-        updateNavbarSummaryTop();
-        const header = document.querySelector('header.fixed.top-0') as HTMLElement | null;
-        if (header && 'ResizeObserver' in window) {
-            navbarResizeObserver = new ResizeObserver(() => updateNavbarSummaryTop());
-            navbarResizeObserver.observe(header);
-        }
-        window.addEventListener('resize', updateNavbarSummaryTop);
-
-        document.addEventListener("click", handleClickOutside);
         window.addEventListener("hashchange", syncDetailTabToHash);
         syncDetailTabToHash();
 
-        initObserver();
         nextTick(() => {
             syncHashToRequestedHandle();
         });
@@ -1808,26 +850,11 @@ onMounted(() => {
 });
 
 watch(
-    desktopDrawerOpen,
-    (visible) => {
-        patchUserPreferences({ workDetail: { navigationVisible: visible } });
-    }
-);
-
-watch(
-    () => sectionIds.value.join("|"),
+    [filteredManifestations, hasFilmRelatedMaterials],
     async () => {
-        if (!process.client) return;
-        await initObserver();
+        if (!import.meta.client) return;
+        await nextTick();
         syncHashToRequestedHandle();
-    }
-);
-
-watch(
-    activeDetailTab,
-    async () => {
-        if (!process.client) return;
-        await initObserver();
     }
 );
 
@@ -1846,28 +873,11 @@ watch(
 );
 
 onUnmounted(() => {
-    if (observer) observer.disconnect();
-    observer = null;
-    productionInfoObserver?.disconnect();
-    productionInfoObserver = null;
-
-    document.removeEventListener("click", handleClickOutside);
     window.removeEventListener("hashchange", syncDetailTabToHash);
 
     if (mediaQuery && mediaListener) {
         if (mediaQuery.removeEventListener) mediaQuery.removeEventListener("change", mediaListener);
         else mediaQuery.removeListener(mediaListener);
-    }
-
-    if (navbarResizeObserver) {
-        navbarResizeObserver.disconnect();
-        navbarResizeObserver = null;
-    }
-    window.removeEventListener('resize', updateNavbarSummaryTop);
-
-    if (loadingTimeout) {
-        clearTimeout(loadingTimeout);
-        loadingTimeout = null;
     }
 });
 </script>
@@ -1906,10 +916,6 @@ onUnmounted(() => {
     flex: 0 1 auto;
     align-items: flex-start;
     gap: 0.25rem;
-}
-
-.work-production-summary__row--wide {
-    flex: 0 1 auto;
 }
 
 .work-production-summary__label {
@@ -1978,69 +984,6 @@ onUnmounted(() => {
     }
 }
 
-.work-section-menu {
-    position: relative;
-    display: grid;
-    gap: 0.25rem;
-    padding-left: 0.25rem;
-}
-
-.work-section-menu::before {
-    position: absolute;
-    bottom: 0.625rem;
-    left: 1.225rem;
-    top: 0.625rem;
-    width: 1px;
-    background: color-mix(in oklab, var(--color-base-content) 18%, transparent);
-    content: "";
-}
-
-.work-section-menu-separator {
-    position: relative;
-    z-index: 1;
-    margin: 0.125rem 0 0.125rem 2.45rem;
-    height: 1px;
-    background: color-mix(in oklab, var(--color-base-content) 14%, transparent);
-}
-
-.work-section-menu-item {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    min-height: 2.5rem;
-    width: 100%;
-    align-items: center;
-    gap: 0.5rem;
-    border-radius: 0.5rem;
-    padding: 0.3rem 0.35rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    text-align: left;
-    text-decoration: none;
-    transition: background-color 120ms ease, color 120ms ease;
-}
-
-.work-section-menu-item:hover,
-.work-section-menu-item:focus-visible {
-    background: color-mix(in oklab, var(--color-primary) 10%, transparent);
-}
-
-.work-section-menu-item--work {
-    margin-left: 0;
-}
-
-.work-section-menu-marker {
-    display: grid;
-    height: 1.75rem;
-    width: 1.75rem;
-    flex: 0 0 auto;
-    place-items: center;
-    border-radius: 999px;
-    border: 1px solid color-mix(in oklab, var(--color-base-content) 18%, transparent);
-    background: var(--color-base-100);
-    color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
-}
-
 .work-summary-bar-enter-active,
 .work-summary-bar-leave-active {
     transition: opacity 180ms ease, transform 180ms ease;
@@ -2056,10 +999,6 @@ onUnmounted(() => {
 .work-summary-bar-leave-from {
     opacity: 1;
     transform: translateY(0);
-}
-
-.collapse-plus>.collapse-title:after {
-    top: 25%;
 }
 
 .slide-sidebar-enter-active,

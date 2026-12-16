@@ -5,7 +5,7 @@
         <div v-if="showAdminStats"
              class="w-full rounded-t-xl p-4 flex flex-row justify-between items-center h-8 bg-primary/10 text-primary dark:bg-gray-900 dark:text-white text-sm">
             <span>{{ $t('statusLabel') }}: <span class="badge badge-success text-white">{{ $t('publicStatus') }}</span></span>
-            <span>{{ $t('lastedit') }}: {{ new Date(work?.['@timestamp']??'').toLocaleString('de-DE', { timeZone: 'Europe/Berlin' }) }}</span>
+            <span>{{ $t('lastedit') }}: {{ formatTimestamp(work?.['@timestamp'], locale) }}</span>
             <span>{{ work?.has_record?.described_by?.has_issuer_name }}</span>
             <button class="btn btn-xs btn-primary">
                 {{ $t('showHistory') }}
@@ -97,8 +97,6 @@
                     {{ isExpanded[work.handle] ? $t('hideDetails') : $t('showManifestItems') }}
                 </span>
             </button>
-            <span v-if="refinementsActive" :title="$t('tooltip.refinementsActive')"
-                  class="badge badge-sm bg-highlight animate-pulse" />
         </div>
         <div v-show="work && work.handle && isExpanded[work.handle]" :id="`details-${work.handle}`"
              class="card-body p-2 pt-0" role="region" :aria-labelledby="`work-title-${work?.handle ?? ''}`">
@@ -123,7 +121,9 @@
 </template>
 
 <script lang="ts" setup>
-import { allItemsEmpty, get } from '@/composables/useItemEmpty';
+import { allItemsEmpty } from '@/composables/useItemEmpty';
+import { formatTimestamp } from '~/utils/formatTimestamp';
+import { get } from '~/utils/objectPath';
 import { getFacetIcon } from '@/models/interfaces/manual/IFacetIconMapping';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -134,74 +134,9 @@ type WorkHit = SearchWorkHit & { inner_hits?: InnerHits<SearchManifestation> };
 type ManifestationHit = SearchManifestation & { inner_hits?: InnerHits<SearchItem> };
 type HighlightValue = { value?: string; matchLevel?: string; matchedWords?: string[] };
 
-const route = useRoute();
 const manifestationLevelIcon = getFacetIcon('manifestation');
 
-const activeGenres = ref<string[]>([]);
-const activeSubjects = ref<string[]>([]);
-const activeHasForm = ref<string[]>([]);
-const activeProduction = ref<string[]>([]);
-
-function parseRefinementsFromUrl(href: string) {
-    const url = new URL(href);
-    const params = new URLSearchParams(url.search);
-
-    const result: Record<string, string[]> = {
-        has_genre_has_name: [],
-        subjects: [],
-        has_form_has_name: [],
-        production_type: [],
-        production_year_start: [],
-        production_year_end: [],
-        has_sound_type: [],
-        in_language_code: [],
-        creators: [],
-        directors_or_editors: [],
-        castmembers: [],
-        production: [],
-        located_in_has_name: [],
-        has_duration_has_value: [],
-        has_issuer_name: [],
-        has_format_type: [],
-        manifestation_event_type: [],
-        has_colour_type: [],
-        item_element_type: [],
-        has_form: []
-    };
-
-    for (const [key, value] of params.entries()) {
-        // Match keys like: [refinementList][has_genre_has_name][0]
-        const match = key.match(/\[refinementList]\[([^\]]+)](?:\[\d+])?$/);
-        if (match) {
-            const facet = match[1];
-            if (facet && facet in result) {
-                result[facet]?.push(value);
-            }
-        }
-    }
-
-    return result;
-}
-
-const refinementsActive = ref(false);
-
-const updateFromHref = () => {
-    const refinements = parseRefinementsFromUrl(window.location.href);
-    activeGenres.value = refinements.has_genre_has_name || [];
-    activeSubjects.value = refinements.subjects || [];
-    activeHasForm.value = refinements.has_form_has_name || [];
-    activeProduction.value = refinements.production_type || [];
-    refinementsActive.value = Object.values(refinements).some(arr => arr.length > 0);
-};
-
-// InstantSearch's router.write patch in InstantSearchTemplateAVefi keeps Vue Router in
-// sync after every IS URL change. Watching route.query here replaces the old 200 ms
-// polling loop and the fake pushstate/replacestate listeners (which never fired anyway),
-// giving a single reactive trigger for both IS-driven and browser-navigation changes.
-watch(() => route.query, () => {
-    if (typeof window !== 'undefined') updateFromHref();
-}, { deep: true, immediate: true });
-const { t: $t } = useI18n();
+const { t: $t, locale } = useI18n();
 const props = defineProps({
     items: {
         type: Array as PropType<Array<SearchWorkHit>>,
@@ -247,7 +182,6 @@ const props = defineProps({
 const refinementSignature = computed(() => JSON.stringify(props.currentRefinements ?? []));
 const searchUpdateTick = ref(0);
 
-const componentInfoReady = ref(false);
 const isExpanded = reactive<Record<string, boolean>>({});
 const showHighlight = ref<Record<string, boolean>>({});
 // Stays true after collapsing, so the details keep their state when they are opened again.
@@ -260,8 +194,6 @@ watch(isExpanded, (expanded) => {
 }, { deep: true });
 
 onMounted(() => {
-    componentInfoReady.value = true;
-
     if (typeof window !== 'undefined') {
         window.addEventListener('avefi:search-updated', onSearchUpdated as EventListener);
     }
@@ -414,10 +346,6 @@ function getValueByPath(obj: unknown, path: string): unknown {
     }, obj);
 }
 
-
-onMounted(() => {
-    componentInfoReady.value = true;
-});
 
 
 </script>

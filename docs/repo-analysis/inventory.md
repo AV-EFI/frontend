@@ -86,7 +86,6 @@ This list is based on static search for component-name and file-name references 
 
 Most candidates from the older April inventory have since been removed. The currently notable remaining candidate is:
 
-- `components/views/ManifestationViewCompAVefi.vue` exists and is still mentioned by docs/source-guard tests, but current `/res/:prefix/:id` rendering uses `WorkViewCompAVefi` and `CompilationViewCompAVefi`.
 
 ### Legacy but still reachable
 

@@ -1,3 +1,4 @@
+import { describeMailError } from '~/server/utils/mailRequest';
 import { defineEventHandler, readBody } from 'h3';
 import nodemailer from 'nodemailer';
 import { z } from 'zod';
@@ -65,22 +66,7 @@ export default defineEventHandler(async (event) => {
     });
     return { success: true };
   } catch (err: unknown) {
-    const error = err as {
-      message?: string;
-      code?: string;
-      command?: string;
-      responseCode?: number;
-      response?: string;
-    };
-    const diag = {
-      message: error?.message,
-      code: error?.code,
-      command: error?.command,
-      responseCode: error?.responseCode,
-      response: error?.response,
-      string: String(err),
-      mailConfig: getMailRuntimeDiagnostics(mailConfig),
-    };
+    const diag = { ...describeMailError(err), mailConfig: getMailRuntimeDiagnostics(mailConfig) };
     console.error('contact.sendMail failed:', diag);
     event.node.res.statusCode = 502;
     return { success: false, error: 'Mailer error' };

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import CompilationViewCompAVefi from '~/components/views/CompilationViewCompAVefi.vue';
 
 vi.stubGlobal('useHash', () => ({}));
+vi.stubGlobal('useI18n', () => ({ locale: { value: 'de' } }));
 
 const MANIFESTATION = '21.11155/90E63999-34B3-4A5F-B7A5-16C1C870BB18';
 const ITEM = '21.11155/5AA2ACEE-4B6E-45DC-A02B-C4968EF77A78';

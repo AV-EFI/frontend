@@ -1,9 +1,9 @@
 // server/api/vocab/[field].get.ts
+import { buildNormdataCsv } from '~/utils/normdataCsv';
 import { defineEventHandler, getRouterParam, getQuery, createError } from 'h3';
 import { getElasticsearchApiKey, getElasticsearchNode } from '~/server/utils/elasticsearchRuntime';
 import { getClientIp } from '~/server/utils/clientIp';
 import { consumeRateLimit } from '~/server/utils/rateLimit';
-import { toCsvCell } from '../../../../utils/csv';
 
 const EXPORT_LIMIT = 10;
 const EXPORT_WINDOW_MS = 10 * 60 * 1000;
@@ -281,44 +281,9 @@ export default defineEventHandler(async (event) => {
 
   // If export mode, return CSV directly
   if (isExport) {
-    const header = ['value', 'normdata_id', 'normdata_category', 'provider', 'docCount'];
-    const lines = [header.join(';')];
-    
-    for (const r of rows) {
-      if (r.normdataRefs.length > 0) {
-        // One row per normdata reference
-        for (const ref of r.normdataRefs) {
-          lines.push(
-            [
-              r.value,
-              ref.id,
-              ref.category,
-              r.provider || '',
-              String(r.docCount),
-            ]
-              .map(toCsvCell)
-              .join(';')
-          );
-        }
-      } else {
-        // No normdata, single row
-        lines.push(
-          [
-            r.value,
-            '',
-            '',
-            r.provider || '',
-            String(r.docCount),
-          ]
-            .map(toCsvCell)
-            .join(';')
-        );
-      }
-    }
-
     event.node.res.setHeader('Content-Type', 'text/csv;charset=utf-8;');
     event.node.res.setHeader('Content-Disposition', `attachment; filename="vocab_${fieldParam}_export.csv"`);
-    return lines.join('\r\n');
+    return buildNormdataCsv(rows);
   }
 
   // Normal mode: limit to 100 results for display

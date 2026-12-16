@@ -1,6 +1,7 @@
 import { getRequestURL } from 'h3';
 import { $fetch } from 'ofetch';
 import topIssuersData from '~/data/top-issuers.json';
+import { resolveSearchBackend, searchPayload } from '~/server/utils/searchBackend';
 
 // `defineCachedEventHandler` is a Nitro auto-import (see .nuxt/types/nitro-imports.d.ts);
 // it is not exported by '#imports' under this project's app-level tsconfig, so it's used
@@ -36,38 +37,6 @@ interface SearchResult {
   nbItems?: number;
 }
 
-const DEFAULT_INDEX = '21.11155-denormalised-work';
-const DEFAULT_SEARCH_PATH = 'frontend/search';
-
-function joinUrl(base: string, pathPart: string) {
-  return `${base.replace(/\/+$/, '')}/${pathPart.replace(/^\/+/, '')}`;
-}
-
-function resolveBackendBase(config: ReturnType<typeof useRuntimeConfig>, origin: string) {
-  const configured =
-    process.env.TOP_ISSUERS_BACKEND_BASE ||
-    config.public?.PUBLIC_AVEFI_ELASTIC_API ||
-    config.public?.AVEFI_ELASTIC_API ||
-    process.env.PUBLIC_AVEFI_ELASTIC_API ||
-    process.env.AVEFI_ELASTIC_API ||
-    '/rest/v1';
-
-  return configured.startsWith('http') ? configured : joinUrl(origin, configured);
-}
-
-function searchPayload(indexName: string, params: Record<string, unknown>) {
-  return [
-    {
-      indexName,
-      params: {
-        query: '',
-        page: 0,
-        ...params,
-      },
-    },
-  ];
-}
-
 async function searchBackend(searchUrl: string, indexName: string, params: Record<string, unknown>) {
   const response = await $fetch<{ results?: SearchResult[] }>(searchUrl, {
     method: 'POST',
@@ -101,15 +70,7 @@ export default defineCachedEventHandler(async (event) => {
   }
 
   const origin = getRequestURL(event).origin;
-  const backendBase = resolveBackendBase(config, origin);
-  const searchPath =
-    config.public?.AVEFI_ELASTIC_API_SEARCH_ENDPOINT ||
-    config.public?.AVEFI_SEARCH ||
-    process.env.AVEFI_ELASTIC_API_SEARCH_ENDPOINT ||
-    process.env.AVEFI_SEARCH ||
-    DEFAULT_SEARCH_PATH;
-  const searchUrl = joinUrl(backendBase, searchPath);
-  const indexName = config.public?.ELASTIC_INDEX || process.env.ELASTIC_INDEX || DEFAULT_INDEX;
+  const { searchUrl, indexName } = resolveSearchBackend(config, origin);
   const issuerLimit = Number(process.env.TOP_ISSUERS_LIMIT || 10);
 
   try {

@@ -97,7 +97,6 @@ Generated from current Vue component files on 2026-07-27. Each component page is
 - [SearchSection](SearchSection.md) - `components/search/SearchSection.vue`
 - [SearchTableViewComp](SearchTableViewComp.md) - `components/search/SearchTableViewComp.vue`
 - [CompilationViewCompAVefi](CompilationViewCompAVefi.md) - `components/views/CompilationViewCompAVefi.vue`
-- [ManifestationViewCompAVefi](ManifestationViewCompAVefi.md) - `components/views/ManifestationViewCompAVefi.vue`
 - [WorkViewCompAVefi](WorkViewCompAVefi.md) - `components/views/WorkViewCompAVefi.vue`
 - [WorkViewCompParts](WorkViewCompParts.md) - `components/views/WorkViewCompParts.vue`
 - [WorkViewEditor](WorkViewEditor.md) - `components/views/WorkViewEditor.vue`

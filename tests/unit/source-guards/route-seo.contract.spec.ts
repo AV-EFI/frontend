@@ -16,10 +16,6 @@ const filmrelSource = readFileSync(
 const nuxtConfigSource = readFileSync(resolve(process.cwd(), 'nuxt.config.ts'), 'utf8');
 const newsSource = readFileSync(resolve(process.cwd(), 'pages/news.vue'), 'utf8');
 const botGuardSource = readFileSync(resolve(process.cwd(), 'server/middleware/bot-guard.ts'), 'utf8');
-const manifestationViewSource = readFileSync(
-  resolve(process.cwd(), 'components/views/ManifestationViewCompAVefi.vue'),
-  'utf8'
-);
 const itemListSource = readFileSync(
   resolve(process.cwd(), 'components/detail/ItemListNewComp.vue'),
   'utf8'
@@ -136,7 +132,6 @@ describe('Route and SEO contract guards', () => {
   test('BB-DETAIL-004 keeps runtime config reads out of the detail route template', () => {
     expect(detailSource).toContain("const copyPidUrl = computed(() => String(config.public.AVEFI_COPY_PID_URL ?? ''))");
     expect(detailSource).not.toContain('useRuntimeConfig().public.AVEFI_COPY_PID_URL');
-    expect(manifestationViewSource).not.toContain('useRuntimeConfig().public.AVEFI_COPY_PID_URL');
     expect(itemListSource).not.toContain('useRuntimeConfig().public.AVEFI_COPY_PID_URL');
   });
 

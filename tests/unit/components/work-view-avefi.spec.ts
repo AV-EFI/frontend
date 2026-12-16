@@ -29,12 +29,11 @@ type WorkNavigationItem = {
 };
 type WorkViewVm = {
   workNavigationItems: WorkNavigationItem[];
-  activeSection: string;
   productionInfoOutOfSight: boolean;
   activeDetailTab: string;
-  searchQuery: string[];
+  selectedSuggestions: Array<{ value: string }>;
   filteredManifestations: Array<{ handle: string; items: Array<{ handle: string }> }>;
-  suggestionsForManifestations: string[];
+  suggestions: Array<{ value: string }>;
   toggleSuggestion: (value: string) => void;
   getManifestationAnchorId: (manifestation: unknown, index: number) => string;
   getItemAnchorId: (item: unknown, manifestationIndex: number, itemIndex: number) => string;
@@ -351,7 +350,7 @@ describe('WorkViewCompAVefi interaction contracts', () => {
     vm.toggleSuggestion('Restricted');
     await flushPromises();
 
-    expect(vm.searchQuery).toContain('Restricted');
+    expect(vm.selectedSuggestions.map(entry => entry.value)).toContain('Restricted');
     expect(vm.filteredManifestations.length).toBe(1);
     expect(vm.filteredManifestations[0]!.items.length).toBe(1);
     expect(vm.filteredManifestations[0]!.items[0]!.handle).toBe('21.11155/IT-2');
@@ -369,7 +368,7 @@ describe('WorkViewCompAVefi interaction contracts', () => {
       vi.advanceTimersByTime(700);
       await flushPromises();
 
-      expect(vm.searchQuery).toEqual(['Issuer A', 'RestorationEvent']);
+      expect(vm.selectedSuggestions.map(entry => entry.value)).toEqual(['Issuer A', 'RestorationEvent']);
       expect(vm.filteredManifestations).toEqual([]);
       const status = wrapper.get('.alert.alert-info[role="status"]');
       expect(status.attributes('aria-label')).toBe('noResults');
@@ -385,10 +384,10 @@ describe('WorkViewCompAVefi interaction contracts', () => {
     await flushPromises();
 
     const vm = wrapper.getComponent(WorkViewCompAVefi).vm as unknown as WorkViewVm;
-    expect(vm.suggestionsForManifestations).toContain('Issuer A');
-    expect(vm.suggestionsForManifestations).toContain('Restricted');
-    expect(vm.suggestionsForManifestations).toContain('PremiereEvent');
-    expect(vm.suggestionsForManifestations).toContain('RestorationEvent');
+    expect(vm.suggestions.map(entry => entry.value)).toContain('Issuer A');
+    expect(vm.suggestions.map(entry => entry.value)).toContain('Restricted');
+    expect(vm.suggestions.map(entry => entry.value)).toContain('PremiereEvent');
+    expect(vm.suggestions.map(entry => entry.value)).toContain('RestorationEvent');
 
     vm.toggleSuggestion('PremiereEvent');
     await flushPromises();
@@ -438,7 +437,6 @@ describe('WorkViewCompAVefi interaction contracts', () => {
 
     const vm = wrapper.getComponent(WorkViewCompAVefi).vm as unknown as WorkViewVm;
     vm.activeDetailTab = 'filmRelatedMaterials';
-    vm.activeSection = 'work-events';
     await flushPromises();
 
     const menuItems = wrapper.findAll('#work-navigation-desktop-menu .work-section-menu-item');

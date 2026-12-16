@@ -120,7 +120,7 @@
                     <button
                         type="button"
                         class="btn btn-ghost btn-xs px-1 min-h-0 h-auto"
-                        :aria-label="`${$t('remove')}: ${selected}`"
+                        :aria-label="`${$t('remove')}: ${$t(selected)}`"
                         @click="removeSuggestion(work?.handle ?? '', selected)"
                     >
                         ×
@@ -130,10 +130,7 @@
         </div>
         <!-- Items carousel -->
         <section class="px-5 py-2" role="region" :aria-label="$t('items')">
-            <div v-if="loading[work?.handle ?? '']" class="flex justify-center items-center min-h-30">
-                <span class="loading loading-spinner loading-lg text-primary" />
-            </div>
-            <template v-else>
+            <template v-if="work">
                 <div class="flex items-center gap-2  bg-base-200/50">
                     <button class="btn btn-sm btn-outline btn-circle focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                             :aria-label="`${$t('previous')}: ${work?.has_record?.has_primary_title?.has_name || work?.handle}`"
@@ -240,7 +237,9 @@
 import { safeHref } from '~/utils/safeUrl';
 import { sanitizeHighlightHtml } from '~/utils/safeHtml';
 import { getIssuerLogoSrc } from '~/utils/issuerLogo';
-import { allItemsEmpty, isItemEmpty, has, get, buildRows } from '@/composables/useItemEmpty';
+import { allItemsEmpty, isItemEmpty, buildRows } from '@/composables/useItemEmpty';
+import { collectFacetValues, uniqueValues } from '~/utils/facetValues';
+import { get, has } from '~/utils/objectPath';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import type { PropType } from 'vue';
 import type { SearchWorkHit, SearchManifestation, SearchItem } from '@/models/interfaces/manual/ISearchWorkHit';
@@ -267,15 +266,9 @@ const autocompleteOpen = ref<Record<string, boolean>>({});
 const activeSuggestionIndex = ref<Record<string, number>>({});
 const carouselIndex = ref<Record<string, number>>({});
 const viewportCols = ref(3);
-const loading = ref<Record<string, boolean>>({});
 
 function onSearchInput(handle: string, val: string | string[]) {
     searchQuery.value[handle] = Array.isArray(val) ? val : (val ? [val] : []);
-    loading.value[handle] = true;
-    setTimeout(() => {
-                   loading.value[handle] = false;
-               }, 
-               600);
 }
 
 function onOptionFilterInput(handle: string, event: Event) {
@@ -419,49 +412,20 @@ function valuesForSearch(row: Row): string[] {
 
     for (const p of SEARCH_WHITELIST) {
         if (p.startsWith('item.')) {
-            const v = get(row.item, p.slice(5)); // remove "item."
-            pushValue(vals, v);
+            collectFacetValues(get(row.item, p.slice(5)), vals); // remove "item."
         } else if (p.startsWith('mf.')) {
             const rest = p.slice(3);
             if (rest.startsWith('events.')) {
                 // special: events place name
                 const evs = parsedEvents(row.mf);
-                for (const e of evs) pushValue(vals, e.placeName);
+                for (const e of evs) collectFacetValues(e.placeName, vals);
             } else {
-                const v = row.mf ? get(row.mf, rest) : undefined;
-                pushValue(vals, v);
+                collectFacetValues(row.mf ? get(row.mf, rest) : undefined, vals);
             }
         }
     }
 
-    // Deduplicate and keep order
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const s of vals) {
-        const k = s.toLowerCase();
-        if (!seen.has(k)) {
-            seen.add(k);
-            out.push(s);
-        }
-    }
-    return out;
-}
-
-function pushValue(arr: string[], v: unknown) {
-    if (v === null || v === undefined) return;
-    if (Array.isArray(v)) {
-        for (const x of v) {
-            pushValue(arr, x); // recursively flatten
-        }
-    } else if (typeof v === 'object') {
-        const obj = v as Record<string, unknown>;
-        if (typeof obj.type === 'string' && obj.type) arr.push(obj.type);
-        if (typeof obj.code === 'string' && obj.code) arr.push(obj.code);
-    // Optionally, add more fields here if needed
-    } else {
-        const s = String(v);
-        if (s !== '') arr.push(s);
-    }
+    return uniqueValues(vals);
 }
 
 // ------- Search matching across item + mf with whitelist; no tokenization -------

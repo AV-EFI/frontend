@@ -12,16 +12,6 @@ const currentRefinementsItemsMock = vi.hoisted(() => ({
 }));
 const currentRefinementRefineSpy = vi.hoisted(() => vi.fn());
 
-type IndexState = {
-  query?: string;
-  page?: number;
-  refinementList?: Record<string, unknown[]>;
-  numericRefinements?: Record<string, Record<string, unknown[]>>;
-  range?: Record<string, unknown>;
-};
-type UiState = Record<string, IndexState>;
-type UiStateUpdater = (prevState: UiState) => UiState;
-
 // Shape of the backend-search-client wrapper produced by
 // InstantSearchTemplateAVefi (`instantSearch.props('searchClient')`) —
 // scoped to just the request/response fields these tests set or read; the
@@ -190,12 +180,10 @@ const AisCurrentRefinementsStub = {
 
 function mountComponent(
   searchClient: Record<string, ReturnType<typeof vi.fn>> = { search: vi.fn().mockResolvedValue({ results: [] }) },
-  provide: Record<string, unknown> = {},
 ) {
   return mount(InstantSearchTemplateAVefi, {
     props: { indexName: 'test-index', searchClient },
     global: {
-      provide,
       stubs: {
         AisInstantSearch: AisInstantSearchStub,
         AisConfigure: { template: '<div />' },
@@ -333,75 +321,23 @@ describe('InstantSearchTemplateAVefi – clear all refinements button', () => {
     expect((input.element as HTMLInputElement).value).toBe('');
   });
 
-  test('keeps visible input and InstantSearch uiState derived from the current URL across transitions', async () => {
-    routeQueryMock.value = {
-      query: 'Rosa',
-      'creators[0]': 'Praunheim, Rosa von',
-    };
-    window.history.pushState(
-      {},
-      '',
-      '/search?query=Rosa&creators%5B0%5D=Praunheim%2C%20Rosa%20von',
-    );
-
-    let uiState: UiState = {
-      'test-index': {
-        query: 'stale',
-        refinementList: {
-          subjects: ['stale subject'],
-        },
-      },
-    };
-    const instantSearchInstance = {
-      get uiState() {
-        return uiState;
-      },
-      setUiState: vi.fn((updater: UiStateUpdater) => {
-        uiState = updater(uiState);
-      }),
-    };
-
-    const wrapper = mountComponent(
-      { search: vi.fn().mockResolvedValue({ results: [] }) },
-      { '$_ais_instantSearchInstance': instantSearchInstance },
-    );
+  test('keeps the visible input derived from the current URL across history navigation', async () => {
+    window.history.pushState({}, '', '/search?query=Rosa');
+    const wrapper = mountComponent();
     await flushPromises();
-    await nextTick();
 
-    const input = wrapper.find('input');
-    expect((input.element as HTMLInputElement).value).toBe('Rosa');
-    expect(uiState['test-index']).toEqual({
-      query: 'Rosa',
-      refinementList: {
-        creators: ['Praunheim, Rosa von'],
-      },
-    });
+    const input = () => (wrapper.find('input').element as HTMLInputElement).value;
+    expect(input()).toBe('Rosa');
 
     window.history.pushState({}, '', '/search?creators%5B0%5D=Praunheim%2C%20Rosa%20von');
     window.dispatchEvent(new PopStateEvent('popstate'));
-    await flushPromises();
     await nextTick();
+    expect(input()).toBe('');
 
-    expect((input.element as HTMLInputElement).value).toBe('');
-    expect(uiState['test-index']).toEqual({
-      refinementList: {
-        creators: ['Praunheim, Rosa von'],
-      },
-    });
-
-    window.history.pushState({}, '', '/search?query=Berlin&subjects%5B0%5D=Arbeit&page=2');
+    window.history.pushState({}, '', '/search?query=Berlin&page=2');
     window.dispatchEvent(new PopStateEvent('popstate'));
-    await flushPromises();
     await nextTick();
-
-    expect((input.element as HTMLInputElement).value).toBe('Berlin');
-    expect(uiState['test-index']).toEqual({
-      query: 'Berlin',
-      page: 2,
-      refinementList: {
-        subjects: ['Arbeit'],
-      },
-    });
+    expect(input()).toBe('Berlin');
   });
 
   test('clear-all dispatches a centralized refinement action event', async () => {

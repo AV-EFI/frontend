@@ -1,38 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { defineEventHandler, getRequestURL } from 'h3';
 import { $fetch } from 'ofetch';
-
-const DEFAULT_INDEX = '21.11155-denormalised-work';
-const DEFAULT_SEARCH_PATH = 'frontend/search';
-
-function joinUrl(base: string, pathPart: string): string {
-  return `${base.replace(/\/+$/, '')}/${pathPart.replace(/^\/+/, '')}`;
-}
-
-function resolveBackendBase(config: any, origin: string): string {
-  const configured =
-    process.env.TOP_ISSUERS_BACKEND_BASE
-    || config.public?.PUBLIC_AVEFI_ELASTIC_API
-    || config.public?.AVEFI_ELASTIC_API
-    || process.env.PUBLIC_AVEFI_ELASTIC_API
-    || process.env.AVEFI_ELASTIC_API
-    || '/rest/v1';
-
-  return configured.startsWith('http') ? configured : joinUrl(origin, configured);
-}
-
-function searchPayload(indexName: string, params: Record<string, unknown>) {
-  return [
-    {
-      indexName,
-      params: {
-        query: '',
-        page: 0,
-        ...params,
-      },
-    },
-  ];
-}
+import { resolveSearchBackend, searchPayload } from '~/server/utils/searchBackend';
 
 function parseSearchResult(response: any) {
   return (
@@ -74,15 +43,7 @@ async function searchBackend(searchUrl: string, indexName: string, params: Recor
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const origin = getRequestURL(event).origin;
-  const backendBase = resolveBackendBase(config, origin);
-  const searchPath =
-    config.public?.AVEFI_ELASTIC_API_SEARCH_ENDPOINT
-    || config.public?.AVEFI_SEARCH
-    || process.env.AVEFI_ELASTIC_API_SEARCH_ENDPOINT
-    || process.env.AVEFI_SEARCH
-    || DEFAULT_SEARCH_PATH;
-  const searchUrl = joinUrl(backendBase, searchPath);
-  const indexName = config.public?.ELASTIC_INDEX || process.env.ELASTIC_INDEX || DEFAULT_INDEX;
+  const { searchUrl, indexName } = resolveSearchBackend(config, origin);
 
   const result = await searchBackend(searchUrl, indexName, {
     hitsPerPage: 0,

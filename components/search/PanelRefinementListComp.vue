@@ -152,7 +152,7 @@ import { computed, inject, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Slider from '@vueform/slider';
 import { SEARCH_REFINEMENT_COORDINATOR_KEY } from '~/composables/searchRefinementCoordinator';
-import { useIsFacetRefined } from '~/composables/useIsFacetRefined';
+import { useAppliedFacets } from '~/composables/useAppliedFacets';
 
 // Kept outside the template: an inline array is a new value on every render, which makes
 // vue-instantsearch rebuild the widget and send another search request.
@@ -193,7 +193,7 @@ const pending = ref<[number, number] | null>(null);
 const lastApplied = ref<[number, number] | null>(null);
 
 const refinementCoordinator = inject(SEARCH_REFINEMENT_COORDINATOR_KEY, null);
-const isRefined = useIsFacetRefined(() => props.attributeName ?? '');
+const isRefined = useAppliedFacets().isRefined(() => props.attributeName ?? '');
 
 // helpers
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

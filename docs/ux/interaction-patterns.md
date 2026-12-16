@@ -65,7 +65,6 @@ Sources:
 - `pages/res/[prefix]/[id].vue`
 - `components/views/WorkViewCompAVefi.vue`
 - `components/views/CompilationViewCompAVefi.vue`
-- `components/views/ManifestationViewCompAVefi.vue`
 - `components/detail/**`
 
 Rules:

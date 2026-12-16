@@ -402,6 +402,7 @@
 </template>
 
 <script setup lang="ts">
+import { agentNames, DIRECTOR_TYPES } from '~/utils/recordAgents';
 import type { PropType } from 'vue';
 import type { ElasticGetByIdResponse } from '~/models/interfaces/generated/IElasticResponses';
 
@@ -418,7 +419,6 @@ type ReducedResponse = ElasticGetByIdResponse & {
         _source: ReducedSource;
     };
 };
-type NamedAgent = { has_name?: string };
 
 const data = defineModel({ type: Object as PropType<ReducedResponse>, required: true });
 const props = defineProps<{
@@ -474,23 +474,7 @@ const directors = computed(() => {
     }
   
     // Fallback to extracting from events
-    const events = source.value?.has_record?.has_event;
-    if (!events || !Array.isArray(events)) return null;
-  
-    const directors: string[] = [];
-    events.forEach(event => {
-        const activities = event?.has_activity;
-        if (activities && Array.isArray(activities)) {
-            activities.forEach(activity => {
-                if (activity?.category === 'avefi:DirectingActivity' && ['Director', 'Creator'].includes(activity?.type) && activity?.has_agent) {
-                    activity.has_agent.forEach((agent: NamedAgent) => {
-                        if (agent?.has_name) directors.push(agent.has_name);
-                    });
-                }
-            });
-        }
-    });
-  
+    const directors = agentNames(source.value?.has_record?.has_event, 'avefi:DirectingActivity', DIRECTOR_TYPES);
     return directors.length > 0 ? directors.join(', ') : null;
 });
 
@@ -501,23 +485,7 @@ const producers = computed(() => {
     }
   
     // Fallback to extracting from events
-    const events = source.value?.has_record?.has_event;
-    if (!events || !Array.isArray(events)) return null;
-  
-    const producers: string[] = [];
-    events.forEach(event => {
-        const activities = event?.has_activity;
-        if (activities && Array.isArray(activities)) {
-            activities.forEach(activity => {
-                if (activity?.category === 'avefi:ProductionActivity' && activity?.has_agent) {
-                    activity.has_agent.forEach((agent: NamedAgent) => {
-                        if (agent?.has_name) producers.push(agent.has_name);
-                    });
-                }
-            });
-        }
-    });
-  
+    const producers = agentNames(source.value?.has_record?.has_event, 'avefi:ProductionActivity');
     return producers.length > 0 ? producers.join(', ') : null;
 });
 
@@ -671,23 +639,7 @@ const compareDirectors = computed(() => {
         return directorsList.join(', ');
     }
   
-    const events = compareSource.value?.has_record?.has_event;
-    if (!events || !Array.isArray(events)) return null;
-  
-    const directors: string[] = [];
-    events.forEach(event => {
-        const activities = event?.has_activity;
-        if (activities && Array.isArray(activities)) {
-            activities.forEach(activity => {
-                if (activity?.category === 'avefi:DirectingActivity' && ['Director', 'Creator'].includes(activity?.type) && activity?.has_agent) {
-                    activity.has_agent.forEach((agent: NamedAgent) => {
-                        if (agent?.has_name) directors.push(agent.has_name);
-                    });
-                }
-            });
-        }
-    });
-  
+    const directors = agentNames(compareSource.value?.has_record?.has_event, 'avefi:DirectingActivity', DIRECTOR_TYPES);
     return directors.length > 0 ? directors.join(', ') : null;
 });
 
@@ -697,23 +649,7 @@ const compareProducers = computed(() => {
         return prodList.join(', ');
     }
   
-    const events = compareSource.value?.has_record?.has_event;
-    if (!events || !Array.isArray(events)) return null;
-  
-    const producers: string[] = [];
-    events.forEach(event => {
-        const activities = event?.has_activity;
-        if (activities && Array.isArray(activities)) {
-            activities.forEach(activity => {
-                if (activity?.category === 'avefi:ProductionActivity' && activity?.has_agent) {
-                    activity.has_agent.forEach((agent: NamedAgent) => {
-                        if (agent?.has_name) producers.push(agent.has_name);
-                    });
-                }
-            });
-        }
-    });
-  
+    const producers = agentNames(compareSource.value?.has_record?.has_event, 'avefi:ProductionActivity');
     return producers.length > 0 ? producers.join(', ') : null;
 });
 

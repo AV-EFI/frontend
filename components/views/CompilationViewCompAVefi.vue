@@ -25,12 +25,13 @@
         <!-- 12 Letzte Bearbeitung -->
         <div v-if="dataObject?.compound_record?._source?.['@timestamp']" class="w-full mt-4 justify-center items-center">
             <DetailKeyValueComp class="col-span-full mx-auto" keytxt="lastedit" :clip="false"
-                                :valtxt="formatTimestamp(dataObject.compound_record._source['@timestamp'])" />
+                                :valtxt="formatTimestamp(dataObject.compound_record._source['@timestamp'], locale)" />
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
+import { formatTimestamp } from '~/utils/formatTimestamp';
 import { onMounted, ref } from 'vue';
 import { escapeHtml } from '~/utils/safeHtml';
 import type { WorkVariant, Manifestation } from "~/models/interfaces/schema/avefi_schema_type_utils";
@@ -40,6 +41,7 @@ import type { Part } from "./WorkViewCompParts.vue";
 
 // Enable hash navigation for manifestations and items
 useHash();
+const { locale } = useI18n();
 
 defineProps<{
     resourceType: string;
@@ -91,14 +93,6 @@ onMounted(() => {
 });
 
 // helpers
-function formatTimestamp(ts: string | number): string {
-    try {
-        const d = new Date(ts);
-        return isNaN(d.getTime()) ? "" : d.toLocaleString("de-DE", { timeZone: "Europe/Berlin" });
-    } catch {
-        return "";
-    }
-}
 </script>
 
 <style scoped>

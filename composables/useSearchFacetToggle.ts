@@ -3,14 +3,11 @@ import type { UiState } from 'instantsearch.js';
 import type { LocationQueryRaw } from 'vue-router';
 import { SEARCH_REFINEMENT_COORDINATOR_KEY } from '~/composables/searchRefinementCoordinator';
 import { clickableFacetConfig } from '~/config/clickableFacetConfig';
+import { normalizedValue, readFacetValues, readRefinementList } from '~/utils/search/appliedFacets';
 
 type NumericRange = { min: number; max: number };
 // Only the slice of InstantSearch's instance this composable actually calls.
 type InstantSearchInstance = { setUiState?: (fn: (prevState: UiState) => UiState) => void };
-
-function normalizedValue(value: unknown): string {
-  return String(value ?? '').trim();
-}
 
 function normalizeRoutePath(path: unknown): string {
   const raw = String(path || '').trim().replace(/^\/+|\/+$/g, '');
@@ -24,31 +21,6 @@ function numericRangeFromValue(value: unknown): NumericRange | null {
     .filter(year => Number.isFinite(year));
   if (!years?.length) return null;
   return { min: Math.min(...years), max: Math.max(...years) };
-}
-
-/** Read facet values from the URL — supports IS's indexed format (attr[0]=v) and plain repeated keys (attr=v). */
-function readIndexedValues(query: Record<string, unknown>, attribute: string): string[] {
-  const seen = new Set<string>();
-  const result: string[] = [];
-
-  let i = 0;
-  while (true) {
-    const key = `${attribute}[${i}]`;
-    if (!(key in query)) break;
-    const v = normalizedValue(query[key]);
-    if (v && !seen.has(v)) { seen.add(v); result.push(v); }
-    i++;
-  }
-
-  if (result.length === 0) {
-    const raw = query[attribute];
-    for (const rv of (Array.isArray(raw) ? raw : raw != null ? [raw] : [])) {
-      const v = normalizedValue(rv);
-      if (v && !seen.has(v)) { seen.add(v); result.push(v); }
-    }
-  }
-
-  return result;
 }
 
 function queryFromSearchParams(params: URLSearchParams): Record<string, unknown> {
@@ -73,42 +45,8 @@ function liveQuery(): Record<string, unknown> {
   return queryFromSearchParams(new URLSearchParams(window.location.search));
 }
 
-function isSearchControlParam(key: string): boolean {
-  return (
-    key === 'query' ||
-    key === 'page' ||
-    key === 'numericRefinement' ||
-    key.startsWith('numericRefinement[') ||
-    key.startsWith('range_')
-  );
-}
-
 function hasActiveNumericRefinement(query: Record<string, unknown>): boolean {
   return Object.keys(query).some(key => key.startsWith('numericRefinement[') || key.startsWith('range_'));
-}
-
-function addRefinementValue(target: Record<string, string[]>, attribute: string, value: unknown): void {
-  const values = Array.isArray(value) ? value : value !== undefined && value !== null ? [value] : [];
-
-  for (const item of values) {
-    const normalized = normalizedValue(item);
-    if (!normalized) continue;
-    if (!target[attribute]) target[attribute] = [];
-    if (!target[attribute].includes(normalized)) target[attribute].push(normalized);
-  }
-}
-
-function refinementListFromQuery(query: Record<string, unknown>): Record<string, string[]> {
-  const refinementList: Record<string, string[]> = {};
-
-  Object.entries(query).forEach(([key, value]) => {
-    if (isSearchControlParam(key)) return;
-
-    const indexedMatch = key.match(/^(.+)\[\d+\]$/);
-    addRefinementValue(refinementList, indexedMatch?.[1] ?? key, value);
-  });
-
-  return refinementList;
 }
 
 function searchTextFromQuery(query: Record<string, unknown>): string {
@@ -190,7 +128,7 @@ export function useSearchFacetToggle() {
       return { path: currentPath === searchPath ? route.path : searchPath, query: nextQuery };
     }
 
-    const existingValues = readIndexedValues(nextQuery as Record<string, unknown>, attribute);
+    const existingValues = readFacetValues(nextQuery as Record<string, unknown>, attribute);
     writeIndexedValues(nextQuery as Record<string, unknown>, attribute, toggleValues(existingValues, normalized));
     return { path: currentPath === searchPath ? route.path : searchPath, query: nextQuery };
   }
@@ -210,7 +148,7 @@ export function useSearchFacetToggle() {
     }
     const normalized = normalizedValue(value);
     if (!attribute || !normalized) return false;
-    return readIndexedValues(query, attribute).includes(normalized);
+    return readFacetValues(query, attribute).includes(normalized);
   }
 
   async function toggleFacetValue(attribute: string, value: unknown) {
@@ -256,10 +194,10 @@ export function useSearchFacetToggle() {
         const indexName = resolveIndexName(prevState);
         const indexState = prevState[indexName] || {};
         const currentQuery = liveQuery();
-        const refinementList = refinementListFromQuery(currentQuery);
+        const refinementList = readRefinementList(currentQuery);
         const query = searchTextFromQuery(currentQuery);
 
-        const existing = readIndexedValues(currentQuery, attribute);
+        const existing = readFacetValues(currentQuery, attribute);
         const next = toggleValues(existing, normalized);
 
         if (next.length) {

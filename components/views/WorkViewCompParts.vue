@@ -123,6 +123,7 @@
 </template>
 
 <script setup lang="ts">
+import { get } from '~/utils/objectPath';
 import { safeHref } from '~/utils/safeUrl';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -169,14 +170,6 @@ withDefaults(defineProps<{
 const showHighlight = ref(true);
 
 // ---- helpers mirroring your WorkViewComp patterns ----
-function get(obj: unknown, path: string): unknown {
-    if (!obj || !path) return undefined;
-    return path.split('.').reduce<unknown>((o, p) => {
-        const rec = o as Record<string, unknown> | null | undefined;
-        return rec && rec[p] != null ? rec[p] : undefined;
-    }, obj);
-}
-
 // optional highlights (same logic style you use)
 function getValueByPath(obj: unknown, path: string): unknown {
     return path.split('.').reduce<unknown>((o, p) => {

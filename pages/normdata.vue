@@ -311,6 +311,7 @@
 </template>
 
 <script setup lang="ts">
+import { buildNormdataCsv } from '~/utils/normdataCsv';
 import { markMatches } from '~/utils/safeHtml';
 import { toCsvCell } from '~/utils/csv';
 import { useRoute, useRouter } from 'vue-router';
@@ -708,38 +709,7 @@ async function exportAllResults(ignoreFilters: boolean = false) {
 
 function exportSingleRow(row: Row) {
     const filename = `avefi_normdata_${selectedField.value}_${row.value.substring(0, 30)}_${new Date().toISOString().slice(0, 10)}`;
-    const header = ['value', 'normdata_id', 'normdata_category', 'provider', 'docCount'];
-    const lines = [header.join(';')];
-  
-    if (row.normdataRefs.length > 0) {
-        for (const ref of row.normdataRefs) {
-            lines.push(
-                [
-                    row.value,
-                    ref.id,
-                    ref.category,
-                    row.provider || '',
-                    String(row.docCount),
-                ]
-                    .map(toCsvCell)
-                    .join(';')
-            );
-        }
-    } else {
-        lines.push(
-            [
-                row.value,
-                '',
-                '',
-                row.provider || '',
-                String(row.docCount),
-            ]
-                .map(toCsvCell)
-                .join(';')
-        );
-    }
-
-    downloadBlob(lines.join('\r\n'), `${filename}.csv`, 'text/csv;charset=utf-8;');
+    downloadBlob(buildNormdataCsv(sortedRows.value), `${filename}.csv`, 'text/csv;charset=utf-8;');
 }
 
 function getFacetSearchUrl(value: string): string {

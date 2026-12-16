@@ -1,13 +1,10 @@
-import { defineEventHandler, getHeader } from 'h3';
-import type { H3Event } from 'h3';
+import { defineEventHandler } from 'h3';
 import nodemailer from 'nodemailer';
+import { describeMailError, hasMailTestToken } from '~/server/utils/mailRequest';
 import { createMailTransportOptions, getMailRuntimeDiagnostics, resolveMailRuntimeConfig } from '~/server/utils/mailRuntime';
 
 export default defineEventHandler(async (event) => {
-  const expectedToken = process.env.MAIL_TEST_TOKEN;
-  const providedToken = getBearerToken(event) || getHeader(event, 'x-mail-test-token');
-
-  if (!expectedToken || providedToken !== expectedToken) {
+  if (!hasMailTestToken(event)) {
     event.node.res.statusCode = 404;
     return { success: false, error: 'Not found' };
   }
@@ -49,22 +46,7 @@ export default defineEventHandler(async (event) => {
     });
     return { success: true, mode: 'sent' };
   } catch (err: unknown) {
-    const error = err as {
-      message?: string;
-      code?: string;
-      command?: string;
-      responseCode?: number;
-      response?: string;
-    };
-    const diag = {
-      message: error?.message,
-      code: error?.code,
-      command: error?.command,
-      responseCode: error?.responseCode,
-      response: error?.response,
-      string: String(err),
-      mailConfig: getMailRuntimeDiagnostics(mailConfig),
-    };
+    const diag = { ...describeMailError(err), mailConfig: getMailRuntimeDiagnostics(mailConfig) };
     console.error('mail.test.sendMail failed:', diag);
     console.info('mail.test.simulated-after-mailer-error', {
       from,
@@ -82,10 +64,3 @@ export default defineEventHandler(async (event) => {
     };
   }
 });
-
-function getBearerToken(event: H3Event): string | undefined {
-  const authorization = getHeader(event, 'authorization');
-  const match = authorization?.match(/^Bearer\s+(.+)$/i);
-  return match?.[1];
-}
-

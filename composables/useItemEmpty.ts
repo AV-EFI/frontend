@@ -1,3 +1,5 @@
+import { has } from '~/utils/objectPath';
+
 // composables/useItemEmpty.ts
 
 /**
@@ -29,34 +31,6 @@ export function allItemsEmpty(work: unknown): boolean {
   const rows = buildRows(work);
   if (rows.length === 0) return false;
   return rows.every(row => isItemEmpty(row.item));
-}
-
-/**
- * Helper to safely walk nested highlight paths like 'has_record.has_primary_title.has_name'.
- */
-export function has(obj: unknown, path: string): boolean {
-  const v = get(obj, path);
-  return v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0) && v !== '';
-}
-
-export function get(obj: unknown, path: string): unknown {
-  if (!obj || !path) return undefined;
-  const parts = path.split('.');
-  let current: unknown = obj;
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i];
-    if (part === undefined) return undefined;
-
-    if (Array.isArray(current)) {
-      // Map and flatten, then deduplicate
-      const arr = current.map(item => get(item, parts.slice(i).join('.'))).flat().filter(x => x != null);
-      // Return only distinct values
-      return Array.from(new Set(arr));
-    }
-    current = (current as Record<string, unknown> | null | undefined)?.[part];
-    if (current == null) return current;
-  }
-  return current;
 }
 
 /**

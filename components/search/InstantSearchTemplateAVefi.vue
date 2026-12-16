@@ -4,6 +4,7 @@
             <ais-instant-search :search-client="effectiveSearchClient" :index-name="indexName" :show-loading-indicator="true"
                                 :routing="extendedRouting" :insights="false" :future="{preserveSharedStateOnUnmount: true }">
                 <ais-configure :hits-per-page.camel="20" />
+                <SearchStatusBridge @loading="isSearchLoading = $event" />
                 <ais-clear-refinements ref="clearRefinementsRef" style="display:none" />
                 <GlobalPageTitleComp variant="panel" class="dark:text-white max-w-32 text-left ml-2" tabindex="0">
                     {{ $t('filmresearch') }}
@@ -65,10 +66,6 @@
                                                     </ul>
                                                 </div>
 
-                                                <div v-if="contactFormOpen"
-                                                     class="absolute right-0 mt-2 p-4 border rounded-lg bg-base-100 w-96 z-50" @click.stop>
-                                                    <MicroContactForm :initialMessage="contactInitialMessage" @ContactFormClose="toggleForm()" />
-                                                </div>
                                             </div>
                                         </div>
 
@@ -305,33 +302,17 @@ const preservedSliderParams = ref<Record<string, string | string[]>>({});
 
 
 function getProductionYearRefinement() {
-    const uiState = aisState?.uiState?.[props.indexName] || {};
-    const num = uiState.numericRefinements || {};
+    const q = route.query;
+    const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
 
-    let from = num.production_in_year?.['>='];
-    let to = num.production_in_year?.['<='];
-
-    from = Array.isArray(from) ? from[0] : from;
-    to = Array.isArray(to) ? to[0] : to;
-
-    if (from === undefined || to === undefined) {
-        const q = route.query;
-
-        from =
-            q['numericRefinement[production_in_year][>=]'] ??
-            q[`[numericRefinement][production_in_year][>=]`] ??
-            (q.numericRefinement as any)?.production_in_year?.['>='];
-
-        to =
-            q['numericRefinement[production_in_year][<=]'] ??
-            q[`[numericRefinement][production_in_year][<=]`] ??
-            (q.numericRefinement as any)?.production_in_year?.['<='];
-
-        from = Array.isArray(from) ? from[0] : from;
-        to = Array.isArray(to) ? to[0] : to;
-    }
-
-    return { from, to };
+    return {
+        from: first(q['numericRefinement[production_in_year][>=]']
+            ?? q['[numericRefinement][production_in_year][>=]']
+            ?? (q.numericRefinement as any)?.production_in_year?.['>=']),
+        to: first(q['numericRefinement[production_in_year][<=]']
+            ?? q['[numericRefinement][production_in_year][<=]']
+            ?? (q.numericRefinement as any)?.production_in_year?.['<=']),
+    };
 }
 
 const hasProductionYearRefinement = computed(() => {
@@ -358,47 +339,7 @@ const productionYearLabel = computed(() => {
 const isClearingAllRefinements = ref(false);
 const clearRefinementsRef = ref<any>(null);
 
-function triggerInstantSearchRequest() {
-    const runDeferred = (operation: () => void) => {
-        if (typeof window !== 'undefined') {
-            window.setTimeout(operation, 0);
-            return;
-        }
-
-        setTimeout(operation, 0);
-    };
-
-    // Run after the current refinement operation has fully propagated.
-    if (instantSearchInstance?.scheduleSearch) {
-        runDeferred(() => {
-            instantSearchInstance.scheduleSearch();
-        });
-        return;
-    }
-
-    const helper = instantSearchInstance?.helper || instantSearchInstance?.mainHelper;
-    if (helper?.search) {
-        runDeferred(() => {
-            helper.search();
-        });
-        return;
-    }
-
-    if (instantSearchInstance?.setUiState && instantSearchInstance?.uiState) {
-        try {
-            instantSearchInstance.setUiState({ ...instantSearchInstance.uiState });
-            return;
-        } catch {
-            // fall through to refresh
-        }
-    }
-
-    if (instantSearchInstance?.refresh) {
-        instantSearchInstance.refresh();
-    }
-}
-
-function notifyRefinementAction(action: SearchRefinementAction, triggerSearch = true) {
+function notifyRefinementAction(action: SearchRefinementAction) {
     if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('avefi:search-refinement-action', {
             detail: {
@@ -407,15 +348,11 @@ function notifyRefinementAction(action: SearchRefinementAction, triggerSearch = 
             },
         }));
     }
-
-    if (triggerSearch) {
-        triggerInstantSearchRequest();
-    }
 }
 
 function runRefinementAction(action: SearchRefinementAction, operation: () => void) {
     operation();
-    notifyRefinementAction(action, true);
+    notifyRefinementAction(action);
 }
 
 provide(SEARCH_REFINEMENT_COORDINATOR_KEY, {
@@ -445,25 +382,6 @@ async function clearProductionYearRefinement() {
     delete nextPreserved['numericRefinement[prodYearsOnly][=]'];
     preservedSliderParams.value = nextPreserved;
 
-    if (aisState?.uiState?.[props.indexName]) {
-        const indexUiState = { ...aisState.uiState[props.indexName] };
-
-        if (indexUiState.numericRefinements) {
-            const numericRefinements = { ...indexUiState.numericRefinements };
-            delete numericRefinements.production_in_year;
-            delete numericRefinements.prodYearsOnly;
-            indexUiState.numericRefinements = numericRefinements;
-        }
-
-        if (indexUiState.range) {
-            const range = { ...indexUiState.range };
-            delete range.production_in_year;
-            indexUiState.range = range;
-        }
-
-        aisState.uiState[props.indexName] = indexUiState;
-    }
-
     trackEvent('Facet', 'Production Year Cleared');
 
     await router.replace({
@@ -477,7 +395,7 @@ async function clearProductionYearRefinement() {
         window.dispatchEvent(new CustomEvent('avefi:clear-production-year'));
     }
 
-    notifyRefinementAction('clear-production-year', true);
+    notifyRefinementAction('clear-production-year');
 }
 
 async function handleClearAllRefinements() {
@@ -513,22 +431,17 @@ async function handleClearAllRefinements() {
             clearBtn.click();
         }
 
-        if (instantSearchInstance?.setUiState) {
-            const rawQuery = Array.isArray(nextQuery.query) ? nextQuery.query[0] : nextQuery.query;
-            const nextIndexState = rawQuery ? { query: String(rawQuery) } : {};
-            instantSearchInstance.setUiState({
-                [props.indexName]: nextIndexState,
-            });
-        }
-
         await nextTick();
-        notifyRefinementAction('clear-all-refinements', true);
+        notifyRefinementAction('clear-all-refinements');
     } finally {
         isClearingAllRefinements.value = false;
     }
 }
 
-import { ref, computed, inject, watch, onMounted, onBeforeUnmount, provide } from 'vue';
+import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount, provide } from 'vue';
+import { useAppliedFacets } from '~/composables/useAppliedFacets';
+import { createSearchRequestClient, type FacetSuggestionResponse } from '~/utils/search/searchRequestClient';
+import { createSearchStateMapping } from '~/utils/search/searchStateMapping';
 import { history as defaultRouter } from 'instantsearch.js/es/lib/routers';
 import type { UiState } from 'instantsearch.js/es/types/ui-state';
 import { patchUserPreferences, readUserPreferences } from '~/utils/userPreferences';
@@ -556,8 +469,6 @@ const props = defineProps({
 const viewTypeChecked = ref<SearchResultViewType>('accordion');
 const isNonProduction = computed(() => process.env.NODE_ENV !== 'production');
 
-import { nextTick } from 'vue';
-
 const isRestoringViewType = ref(true);
 
 onMounted(async () => {
@@ -582,8 +493,6 @@ watch(viewTypeChecked, (newValue) => {
 
 const forceHideProductionYearChip = ref(false);
 
-const expandAllChecked = ref(false);
-
 const expandAllHandlesChecked = ref(false);
 
 const productionDetailsChecked = ref(true);
@@ -595,8 +504,6 @@ const localSearchValue = ref('');
 
 // Search history
 const { addToSearchHistory, getSearchHistory, removeFromHistory, clearSearchHistory } = useSearchHistory();
-const showRecentSearches = ref(false);
-const historyTrigger = ref(0);
 const queryAutocompleteRef = ref<{ focusInput?: () => void } | null>(null);
 
 // Get full history items with URLs
@@ -640,24 +547,9 @@ const applySearchQueryValue = (value: unknown) => {
     searchQuery.value = normalized;
 };
 
-function syncSearchFromUrlState(query: Record<string, unknown> = queryObjectFromUrlSearch()) {
-    syncSearchValueFromRouteQuery(query);
-    syncInstantSearchStateFromRouteQuery(query);
+function syncSearchFromUrlState() {
+    syncSearchValueFromRouteQuery(queryObjectFromUrlSearch());
 }
-
-// Use <ais-state-results> to access the raw search response
-// Example usage in template:
-// <ais-state-results v-slot="{ results }">
-//   <pre>{{ results }}</pre>
-// </ais-state-results>
-
-// Load recent searches on mount
-const handleClickOutside = (event: MouseEvent) => {
-    const searchbox = document.querySelector('.searchbox');
-    if (searchbox && !searchbox.contains(event.target as Node)) {
-        showRecentSearches.value = false;
-    }
-};
 
 const handlePopState = () => {
     syncSearchFromUrlState();
@@ -674,7 +566,6 @@ const updateFromStorage = () => {
 
 onMounted(() => {
     syncSearchFromUrlState();
-    document.addEventListener('click', handleClickOutside);
     window.addEventListener('popstate', handlePopState);
     window.addEventListener('avefi:search-query-sync', handleSearchQuerySync);
     window.addEventListener('storage', updateFromStorage);
@@ -687,7 +578,6 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-    document.removeEventListener('click', handleClickOutside);
     window.removeEventListener('popstate', handlePopState);
     window.removeEventListener('avefi:search-query-sync', handleSearchQuerySync);
     window.removeEventListener('storage', updateFromStorage);
@@ -703,7 +593,6 @@ const handleSearchSubmit = (value: string, refine: (value: string) => void) => {
     if (trimmed !== '') {
         const searchUrl = `?query=${encodeURIComponent(trimmed)}`;
         addToSearchHistory(trimmed, searchUrl);
-        historyTrigger.value++;
 
         trackSearchSubmitted('main_search');
         trackEvent('Search', 'Query Length', String(trimmed.length));
@@ -711,7 +600,6 @@ const handleSearchSubmit = (value: string, refine: (value: string) => void) => {
 
     refine(value);
     searchQuery.value = value;
-    showRecentSearches.value = false;
 };
 
 const handleSearchClear = (refine: (value: string) => void) => {
@@ -732,40 +620,19 @@ const handleRecentSearchClick = (item: any) => {
     } else {
         console.error('No query or url found in item:', item);
     }
-
-    showRecentSearches.value = false;
 };
 
 const handleRemoveRecentSearch = (query: string) => {
     removeFromHistory(query);
-    historyTrigger.value++;
 };
 
 const handleClearAllHistory = () => {
     clearSearchHistory();
-    historyTrigger.value++;
 };
 
 // Context menu + contact form state
 const searchMenuOpen = ref(false);
 const searchMenuRef = ref<HTMLElement | null>(null);
-const contactFormOpen = ref(false);
-const contactInitialMessage = ref('');
-
-const toggleForm = (e?: Event, initialMessage = '') => {
-    if (e) e.stopPropagation();
-    if (typeof window === 'undefined') return;
-
-    contactInitialMessage.value = initialMessage;
-    contactFormOpen.value = !contactFormOpen.value;
-
-    window.dispatchEvent(
-        new CustomEvent('open-contact-drawer', {
-            detail: { initialMessage }
-        })
-    );
-};
-
 const toggleSearchMenu = (e?: Event) => {
     if (e) e.stopPropagation();
     searchMenuOpen.value = !searchMenuOpen.value;
@@ -870,34 +737,9 @@ const onDocClickForMenu = (ev: MouseEvent) => {
 onMounted(() => document.addEventListener('click', onDocClickForMenu));
 onBeforeUnmount(() => document.removeEventListener('click', onDocClickForMenu));
 
-// --- Algolia current refinements (active facets) ---
-const aisState = inject<any>('$_ais_state');
-
-const currentRefinements = computed(() => {
-    if (!aisState || !aisState.results) return [];
-    // Algolia InstantSearch exposes current refinements in the UI state
-    const uiState = aisState.results._rawResults?.[0]?.userData?.[0]?.uiState || aisState.uiState;
-    if (!uiState) return [];
-    // Try to extract all refinements (facets, numeric, etc.)
-    const refinements: any[] = [];
-    Object.entries(uiState).forEach(([, value]) => {
-        if (typeof value === 'object' && value !== null) {
-            Object.entries(value).forEach(([facet, facetValue]) => {
-                if (Array.isArray(facetValue) && facetValue.length) {
-                    refinements.push({ label: facet, values: facetValue });
-                } else if (typeof facetValue === 'object' && facetValue !== null) {
-                    // Numeric or other refinements
-                    Object.entries(facetValue).forEach(([op, val]) => {
-                        refinements.push({ label: facet, values: [`${op}: ${val}`] });
-                    });
-                } else if (facetValue) {
-                    refinements.push({ label: facet, values: [facetValue] });
-                }
-            });
-        }
-    });
-    return refinements;
-});
+const { appliedFacets } = useAppliedFacets();
+const currentRefinements = computed(() =>
+    Object.entries(appliedFacets.value).map(([label, values]) => ({ label, values })));
 
 watch(
     () => route.query,
@@ -915,332 +757,8 @@ watch(
     { deep: true, immediate: true }
 );
 
-function convertNumericFiltersToNumericRefinements(numericFilters: unknown) {
-    const result: Record<string, Record<string, number>> = {};
-
-    if (!Array.isArray(numericFilters)) {
-        return result;
-    }
-
-    for (const rawFilter of numericFilters) {
-        if (typeof rawFilter !== 'string') continue;
-
-        const match = rawFilter.match(/^(.+?)(<=|>=|=|<|>)(-?\d+(?:\.\d+)?)$/);
-        if (!match) continue;
-
-        const rawField = match[1];
-        const operator = match[2];
-        const rawValue = match[3];
-        if (!rawField || !operator || !rawValue) continue;
-
-        const field = rawField.trim();
-        const value = Number(rawValue);
-
-        if (!field || !Number.isFinite(value)) continue;
-
-        const fieldResult = result[field] ?? (result[field] = {});
-        fieldResult[operator] = value;
-    }
-
-    return result;
-}
-
-function mapFacetAttributeForBackend(attribute: string) {
-    return attribute;
-}
-
-function mapFacetAttributeForUi(attribute: string) {
-    return attribute;
-}
-
-function mapFacetFilterForBackend(filter: unknown): unknown {
-    if (Array.isArray(filter)) {
-        return filter.map(mapFacetFilterForBackend);
-    }
-
-    if (typeof filter !== 'string') {
-        return filter;
-    }
-
-    const separatorIndex = filter.indexOf(':');
-    if (separatorIndex === -1) {
-        return filter;
-    }
-
-    const attribute = filter.slice(0, separatorIndex);
-    return `${mapFacetAttributeForBackend(attribute)}${filter.slice(separatorIndex)}`;
-}
-
-function mapFacetsForBackend(facets: unknown): unknown {
-    if (Array.isArray(facets)) {
-        return facets.map((facet) => typeof facet === 'string' ? mapFacetAttributeForBackend(facet) : facet);
-    }
-
-    if (typeof facets === 'string') {
-        return mapFacetAttributeForBackend(facets);
-    }
-
-    return facets;
-}
-
-function mapRenderingContentForUi(renderingContent: any) {
-    const facetOrdering = renderingContent?.facetOrdering;
-    if (!facetOrdering) {
-        return renderingContent;
-    }
-
-    const nextFacetOrdering = {
-        ...facetOrdering,
-        facets: facetOrdering.facets
-            ? {
-                ...facetOrdering.facets,
-                order: Array.isArray(facetOrdering.facets.order)
-                    ? facetOrdering.facets.order.map(mapFacetAttributeForUi)
-                    : facetOrdering.facets.order,
-            }
-            : facetOrdering.facets,
-        values: facetOrdering.values
-            ? Object.fromEntries(
-                Object.entries(facetOrdering.values).map(([key, value]) => [mapFacetAttributeForUi(key), value])
-            )
-            : facetOrdering.values,
-    };
-
-    return {
-        ...renderingContent,
-        facetOrdering: nextFacetOrdering,
-    };
-}
-
-function mapSearchResponseForUi(response: any) {
-    if (!response || !Array.isArray(response.results)) {
-        return response;
-    }
-
-    return {
-        ...response,
-        results: response.results.map((result: any) => {
-            const facets = result?.facets && typeof result.facets === 'object'
-                ? { ...result.facets }
-                : result?.facets;
-
-            return {
-                ...result,
-                facets,
-                renderingContent: mapRenderingContentForUi(result?.renderingContent),
-            };
-        }),
-    };
-}
-
-function normalizeEmptySearchQuery(params: Record<string, any>) {
-    if (!Object.prototype.hasOwnProperty.call(params, 'query')) {
-        return params;
-    }
-
-    const rawQuery = params.query;
-    const normalizedQuery = Array.isArray(rawQuery) ? rawQuery[0] : rawQuery;
-
-    if (normalizedQuery === undefined || normalizedQuery === null || String(normalizedQuery).trim() === '') {
-        delete params.query;
-        return params;
-    }
-
-    params.query = String(normalizedQuery);
-    return params;
-}
-
-function rewriteInstantSearchRequests(requests: any[]) {
-    return requests.map((request) => {
-        const params = { ...(request.params || {}) };
-        normalizeEmptySearchQuery(params);
-
-        if (params.facetFilters) {
-            params.facetFilters = mapFacetFilterForBackend(params.facetFilters);
-        }
-
-        if (params.facets) {
-            params.facets = mapFacetsForBackend(params.facets);
-        }
-
-        if (params.facetName) {
-            params.facetName = mapFacetAttributeForBackend(params.facetName);
-
-            if (!params.facets) {
-                params.facets = [params.facetName];
-            }
-
-            if (
-                params.facetQuery &&
-                (params.query === undefined || params.query === null || String(params.query).trim() === '')
-            ) {
-                params.query = String(params.facetQuery);
-            }
-        }
-
-        if (params.numericFilters) {
-            const converted = convertNumericFiltersToNumericRefinements(params.numericFilters);
-
-            if (Object.keys(converted).length > 0) {
-                params['numeric-refinements'] = {
-                    ...(params['numeric-refinements'] || {}),
-                    ...converted,
-                };
-            }
-
-            delete params.numericFilters;
-        }
-
-        return {
-            ...request,
-            params,
-        };
-    });
-}
-
-function createEmptySearchResult(request: any) {
-    const params = request?.params || {};
-    const page = Number(params.page ?? 0);
-    const hitsPerPage = Number(params.hitsPerPage ?? 20);
-
-    return {
-        hits: [],
-        nbHits: 0,
-        nbSortedHits: 0,
-        nbPages: 0,
-        page: Number.isFinite(page) ? page : 0,
-        hitsPerPage: Number.isFinite(hitsPerPage) ? hitsPerPage : 20,
-        processingTimeMS: 0,
-        exhaustiveNbHits: true,
-        exhaustiveFacetsCount: true,
-        query: params.query || '',
-        params: '',
-        facets: {},
-        renderingContent: {
-            facetOrdering: {
-                facets: { order: [] },
-                values: {},
-            },
-        },
-        nbManifestations: 0,
-        nbItems: 0,
-    };
-}
-
-function getFacetSearchAttribute(request: any, result: any) {
-    const facetName = request?.params?.facetName;
-    if (typeof facetName === 'string' && facetName) {
-        return mapFacetAttributeForUi(facetName);
-    }
-
-    const facetKeys = result?.facets && typeof result.facets === 'object'
-        ? Object.keys(result.facets)
-        : [];
-
-    return facetKeys[0] || '';
-}
-
-function createEmptyFacetSearchResult(request: any) {
-    return {
-        facetHits: [],
-        exhaustiveFacetsCount: true,
-        processingTimeMS: 0,
-        params: new URLSearchParams(request?.params || {}).toString(),
-    };
-}
-
-async function fetchFacetValueSuggestionsForRequest(request: any) {
-    const params = request?.params || {};
-    const facetName = typeof params.facetName === 'string' ? params.facetName : '';
-    const facetQuery = String(params.facetQuery || '').trim();
-
-    if (!facetName || !facetQuery) return null;
-
-    const res = await nuxtFetch<{
-        success: boolean;
-        suggestions?: Array<{ text: string; count?: number }>;
-    }>('/api/elastic/suggestions', {
-        method: 'POST',
-        body: {
-            mode: 'facet',
-            facetAttr: facetName,
-            query: facetQuery,
-            size: Number(params.maxFacetHits || 10),
-        },
-    });
-
-    if (!res?.success) return createEmptyFacetSearchResult(request);
-
-    return {
-        ...createEmptyFacetSearchResult(request),
-        facetHits: (res.suggestions || []).map((suggestion) => ({
-            value: suggestion.text,
-            highlighted: suggestion.text,
-            count: Number(suggestion.count || 0),
-        })),
-    };
-}
-
-async function fetchFacetValueSuggestions(requests: any[]) {
-    const results = await Promise.all(
-        requests.map(request => fetchFacetValueSuggestionsForRequest(request))
-    );
-
-    return results.some(Boolean) ? results : null;
-}
-
-function normalizeFacetSearchResult(result: any, request: any) {
-    if (Array.isArray(result?.facetHits)) {
-        return {
-            ...result,
-            facetHits: result.facetHits,
-        };
-    }
-
-    const attribute = getFacetSearchAttribute(request, result);
-    const buckets = attribute && result?.facets?.[attribute] && typeof result.facets[attribute] === 'object'
-        ? result.facets[attribute]
-        : {};
-    const query = String(request?.params?.facetQuery || '').trim().toLowerCase();
-
-    const facetHits = Object.entries(buckets)
-        .map(([value, count]) => ({
-            value,
-            highlighted: value,
-            count: Number(count || 0),
-        }))
-        .filter((hit) => !query || hit.value.toLowerCase().includes(query));
-
-    return {
-        ...createEmptyFacetSearchResult(request),
-        ...result,
-        facetHits,
-    };
-}
-
-function normalizeFacetSearchResponse(response: any, requests: any[]) {
-    const results = Array.isArray(response)
-        ? response
-        : Array.isArray(response?.results)
-            ? response.results
-            : [];
-
-    return requests.map((request, index) =>
-        normalizeFacetSearchResult(results[index] || createEmptyFacetSearchResult(request), request)
-    );
-}
-
-function createFallbackSearchResponse(requests: any[]) {
-    return {
-        results: requests.map(createEmptySearchResult),
-    };
-}
-
-function isValidSearchResponse(response: any) {
-    return response && Array.isArray(response.results);
-}
-
 const searchBackendError = ref(false);
+const isSearchLoading = ref(false);
 
 function emitSearchUpdated(ok: boolean, requestCount: number) {
     if (!process.client) return;
@@ -1254,108 +772,10 @@ function emitSearchUpdated(ok: boolean, requestCount: number) {
     }));
 }
 
-const effectiveSearchClient = {
-    ...props.searchClient,
-
-    async search(requests: any[]) {
-        const rewrittenRequests = rewriteInstantSearchRequests(requests);
-
-        try {
-            const response = await (props.searchClient as any).search(rewrittenRequests);
-
-            if (!isValidSearchResponse(response)) {
-                console.error('[search] Backend returned an invalid search response', response);
-                searchBackendError.value = true;
-                emitSearchUpdated(false, rewrittenRequests.length);
-                return createFallbackSearchResponse(rewrittenRequests);
-            }
-
-            searchBackendError.value = false;
-            emitSearchUpdated(true, rewrittenRequests.length);
-            return mapSearchResponseForUi(response);
-        } catch (error) {
-            console.error('[search] Backend search request failed', error);
-            searchBackendError.value = true;
-            emitSearchUpdated(false, rewrittenRequests.length);
-            return createFallbackSearchResponse(rewrittenRequests);
-        }
-    },
-
-    async searchForFacetValues(requests: any[]) {
-        const rewrittenRequests = rewriteInstantSearchRequests(requests);
-
-        try {
-            const suggestionResults = await fetchFacetValueSuggestions(rewrittenRequests);
-            if (suggestionResults) {
-                searchBackendError.value = false;
-                return suggestionResults.map((result, index) =>
-                    result || createEmptyFacetSearchResult(rewrittenRequests[index])
-                );
-            }
-
-            const parentClient = props.searchClient as any;
-            const response = typeof parentClient.searchForFacetValues === 'function'
-                ? await parentClient.searchForFacetValues(rewrittenRequests)
-                : await parentClient.search(rewrittenRequests);
-
-            searchBackendError.value = false;
-            return normalizeFacetSearchResponse(response, rewrittenRequests);
-        } catch (error) {
-            console.error('[search] Backend facet-value search request failed', error);
-            searchBackendError.value = true;
-            return normalizeFacetSearchResponse([], rewrittenRequests);
-        }
-    },
-};
-
-watch(expandAllChecked, () => {
-    expandAllItems();
-});
-
-const expandAllItems = () => {
-    const expandIcons = document.querySelectorAll<HTMLElement>('.expand-icon');
-    expandIcons.forEach(icon => {
-        icon.click();
-    });
-    setTimeout(() => {
-        const checkboxes = document.querySelectorAll<HTMLInputElement>('.manifestation-checkbox');
-        checkboxes.forEach(checkbox => {
-            checkbox.checked = !checkbox.checked;
-        });
-    }, 300);
-};
-
-const instantSearchInstance = inject<any>('$_ais_instantSearchInstance', null);
-const isSearchLoading = ref(false);
-
-let statusPollId: number | null = null;
-
-const syncSearchLoading = () => {
-    const status = instantSearchInstance?.status;
-    isSearchLoading.value = status === 'loading' || status === 'stalled';
-};
-
-onMounted(() => {
-    syncSearchLoading();
-
-    if (instantSearchInstance?.addListener) {
-        instantSearchInstance.addListener('render', syncSearchLoading);
-        instantSearchInstance.addListener('error', syncSearchLoading);
-    }
-
-    statusPollId = window.setInterval(syncSearchLoading, 120);
-});
-
-onBeforeUnmount(() => {
-    if (instantSearchInstance?.removeListener) {
-        instantSearchInstance.removeListener('render', syncSearchLoading);
-        instantSearchInstance.removeListener('error', syncSearchLoading);
-    }
-
-    if (statusPollId !== null) {
-        clearInterval(statusPollId);
-        statusPollId = null;
-    }
+const effectiveSearchClient = createSearchRequestClient(props.searchClient, {
+    fetchFacetSuggestions: body => nuxtFetch<FacetSuggestionResponse>('/api/elastic/suggestions', { method: 'POST', body }),
+    onBackendError: (failed) => { searchBackendError.value = failed; },
+    onSearchUpdated: emitSearchUpdated,
 });
 
 const routerInstance = process.client
@@ -1394,263 +814,13 @@ const routerInstance = process.client
     : null;
 
 
-const stateMapping = {
-    stateToRoute(uiState: any) {
-        try {
-            const indexUiState = uiState[props.indexName] || {};
-            const route: any = {};
-
-            if (indexUiState.query) {
-                route.query = indexUiState.query;
-            }
-
-            if (indexUiState.refinementList) {
-                Object.entries(indexUiState.refinementList).forEach(([key, value]) => {
-                    if (Array.isArray(value)) {
-                        route[key] = value;
-                    } else if (value !== undefined && value !== null) {
-                        route[key] = [value];
-                        console.warn(`[stateToRoute] Facet "${key}" was not an array. Value was wrapped in array.`);
-                    }
-                });
-            }
-
-            if (indexUiState.numericRefinements) {
-                Object.entries(indexUiState.numericRefinements).forEach(([attr, ops]) => {
-                    Object.entries(ops as Record<string, any>).forEach(([op, val]) => {
-                        const normalized = Array.isArray(val) ? val[0] : val;
-
-                        if (normalized !== undefined && normalized !== null && normalized !== '') {
-                            route[`numericRefinement[${attr}][${op}]`] = normalized;
-                        }
-                    });
-                });
-            }
-
-            if (indexUiState.range?.production_in_year) {
-                const rawRange = String(indexUiState.range.production_in_year);
-                const [from, to] = rawRange.split(':');
-
-                if (from !== undefined && from !== '') {
-                    route['numericRefinement[production_in_year][>=]'] = from;
-                }
-
-                if (to !== undefined && to !== '') {
-                    route['numericRefinement[production_in_year][<=]'] = to;
-                }
-            }
-
-            if (indexUiState.range) {
-                Object.keys(indexUiState.range).forEach(key => {
-                    route[`range_${key}`] = indexUiState.range[key];
-                });
-            }
-
-            if (indexUiState.page && indexUiState.page > 1) {
-                route.page = indexUiState.page;
-            }
-
-            return route;
-        } catch (error) {
-            console.error('Error in stateToRoute:', error);
-            return {};
-        }
-    },
-
-    routeToState(routeState: Record<string, any> = {}) {
-        try {
-            const uiState: any = {};
-            const rawQuery = Array.isArray(routeState?.query) ? routeState.query[0] : routeState?.query;
-            const normalizedQuery = rawQuery === undefined || rawQuery === null ? '' : String(rawQuery).trim();
-
-            uiState[props.indexName] = {};
-
-            if (normalizedQuery) {
-                uiState[props.indexName].query = normalizedQuery;
-            }
-
-            const refinementList: any = {};
-            Object.keys(routeState || {}).forEach(key => {
-                if (
-                    key !== 'query' &&
-                    key !== 'numericRefinement' &&
-                    !key.startsWith('numericRefinement[') &&
-                    key !== 'page' &&
-                    !key.startsWith('range_')
-
-                ) {
-                    const indexedFacetMatch = key.match(/^(.+)\[\d+\]$/);
-                    const refinementKey = indexedFacetMatch?.[1] ?? key;
-                    const value = routeState[key];
-                    const currentValues = refinementList[refinementKey] || [];
-
-                    if (Array.isArray(value)) {
-                        refinementList[refinementKey] = [...currentValues, ...value];
-                    } else if (value !== undefined && value !== null) {
-                        refinementList[refinementKey] = [...currentValues, value];
-                        if (!indexedFacetMatch) {
-                            console.warn(`[routeToState] Facet "${key}" was not an array. Value was wrapped in array.`);
-                        }
-                    }
-                }
-            });
-
-            if (Object.keys(refinementList).length > 0) {
-                uiState[props.indexName].refinementList = refinementList;
-            }
-
-            const numericRefinements: any = {};
-
-            // Preferred nested object form
-            if (routeState.numericRefinement && typeof routeState.numericRefinement === 'object') {
-                Object.entries(routeState.numericRefinement).forEach(([attr, ops]) => {
-                    if (typeof ops === 'object' && ops !== null) {
-                        Object.entries(ops as Record<string, any>).forEach(([op, val]) => {
-                            if (!numericRefinements[attr]) numericRefinements[attr] = {};
-                            numericRefinements[attr][op] = Array.isArray(val) ? val : [val];
-                        });
-                    }
-                });
-            }
-
-            // Fallback: flat bracket keys
-            Object.keys(routeState || {}).forEach((key) => {
-                const flatMatch = key.match(/^numericRefinement\[([^\]]+)\]\[([^\]]+)\]$/);
-
-                if (flatMatch) {
-                    const attr = flatMatch[1];
-                    const op = flatMatch[2];
-                    if (!attr || !op) return;
-
-                    const value = routeState[key];
-
-                    if (!numericRefinements[attr]) numericRefinements[attr] = {};
-                    numericRefinements[attr][op] = Array.isArray(value) ? value : [value];
-                }
-            });
-
-            // Also handle index-prefixed keys if needed
-            Object.keys(routeState || {}).forEach(key => {
-                const indexPrefixMatch = key.match(
-                    new RegExp(`^${props.indexName}\\[numericRefinement\\]\\[([^\\]]+)\\]\\[([^\\]]+)\\]$`)
-                );
-
-                if (indexPrefixMatch) {
-                    const attr = indexPrefixMatch[1];
-                    const op = indexPrefixMatch[2];
-                    if (!attr || !op) return;
-
-                    const value = routeState[key];
-
-                    if (!numericRefinements[attr]) numericRefinements[attr] = {};
-                    numericRefinements[attr][op] = Array.isArray(value) ? value : [value];
-                }
-            });
-
-            if (Object.keys(numericRefinements).length > 0) {
-                uiState[props.indexName].numericRefinements = numericRefinements;
-            }
-
-            const range: any = {};
-            Object.keys(routeState || {}).forEach(key => {
-                if (key.startsWith('range_')) {
-                    const rangeKey = key.replace('range_', '');
-                    range[rangeKey] = routeState[key];
-                }
-            });
-
-            if (Object.keys(range).length > 0) {
-                uiState[props.indexName].range = range;
-            }
-
-            if (routeState?.page) {
-                uiState[props.indexName].page = Number(routeState.page);
-            }
-
-            return uiState;
-        } catch (error) {
-            console.error('Error in routeToState:', error);
-            return { [props.indexName]: { query: '' } };
-        }
-    }
-};
-
-function normalizedJson(value: unknown): string {
-    return JSON.stringify(value, (_key, item) => {
-        if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
-
-        return Object.keys(item as Record<string, unknown>)
-            .sort()
-            .reduce((acc: Record<string, unknown>, key) => {
-                const child = (item as Record<string, unknown>)[key];
-                if (child !== undefined) acc[key] = child;
-                return acc;
-            }, {});
-    });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return Boolean(value && typeof value === 'object' && !Array.isArray(value));
-}
-
-function normalizeIndexUiState(state: Record<string, unknown> = {}) {
-    const normalized: Record<string, unknown> = {};
-
-    if (state.query !== undefined && state.query !== null && String(state.query).trim() !== '') {
-        normalized.query = String(state.query);
-    }
-
-    if (isRecord(state.refinementList) && Object.keys(state.refinementList).length > 0) {
-        normalized.refinementList = state.refinementList;
-    }
-
-    if (isRecord(state.numericRefinements) && Object.keys(state.numericRefinements).length > 0) {
-        normalized.numericRefinements = state.numericRefinements;
-    }
-
-    if (isRecord(state.range) && Object.keys(state.range).length > 0) {
-        normalized.range = state.range;
-    }
-
-    if (state.page !== undefined && Number(state.page) > 1) {
-        normalized.page = Number(state.page);
-    }
-
-    return normalized;
-}
-
-function syncInstantSearchStateFromRouteQuery(query: Record<string, unknown>) {
-    if (!instantSearchInstance?.setUiState) return;
-
-    const nextIndexState = normalizeIndexUiState(
-        stateMapping.routeToState(query)?.[props.indexName] || {}
-    );
-    const liveUiState = instantSearchInstance.uiState || aisState?.uiState;
-    const liveIndexState = normalizeIndexUiState(liveUiState?.[props.indexName] || {});
-
-    if (normalizedJson(liveIndexState) === normalizedJson(nextIndexState)) {
-        return;
-    }
-
-    instantSearchInstance.setUiState((prevState: any) => {
-        const currentIndexState = normalizeIndexUiState(prevState?.[props.indexName] || {});
-
-        if (normalizedJson(currentIndexState) === normalizedJson(nextIndexState)) {
-            return prevState;
-        }
-
-        return {
-            ...(prevState || {}),
-            [props.indexName]: nextIndexState,
-        };
-    });
-}
+const stateMapping = createSearchStateMapping(props.indexName);
 
 watch(
     () => route.query,
     (newQuery, oldQuery) => {
         syncPreservedSliderParamsFromRoute();
-        syncSearchFromUrlState(newQuery as Record<string, unknown>);
+        syncSearchValueFromRouteQuery(newQuery as Record<string, unknown>);
 
         if (isClearingAllRefinements.value) return;
         if (!oldQuery) return;
