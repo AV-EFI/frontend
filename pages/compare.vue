@@ -163,7 +163,7 @@ useSchemaOrg([
                 {{ $t('comparison') }}
             </GlobalPageTitleComp>
 
-            <div v-if="!hasValidParams" class="alert alert-error mb-4 w-96">
+            <div v-if="!hasValidParams" class="alert alert-error mb-4 w-full max-w-96">
                 <Icon name="tabler:alert-circle" class="w-6 h-6" />
                 <div>
                     <h3 class="font-bold">{{ $t('invalidComparisonUrl') }}</h3>

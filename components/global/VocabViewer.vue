@@ -42,10 +42,10 @@
                     <!-- LEFT: entry content -->
                     <div class="p-3">
                         <div class="flex flex-row max-w-md">
-                            <span class="text-xs text-neutral-500">
+                            <span class="text-xs text-neutral-500 min-w-0 break-all">
                                 <code>{{ displayTerm(entry.term) }}</code>
                             </span>
-                            <button class="btn btn-ghost btn-xs ml-auto" @click="togglePreview(entry)">
+                            <button class="btn btn-ghost btn-xs ml-auto shrink-0" @click="togglePreview(entry)">
                                 {{ $t('vocab.preview') }}
                             </button>
                         </div>
@@ -75,7 +75,7 @@
                             <p class="mt-1 pl-2" v-html="highlight(entry.definition)" />
                         </details>
 
-                        <div class="text-xs text-neutral-400 mt-2 flex items-center gap-2">
+                        <div class="text-xs text-neutral-400 mt-2 flex flex-wrap items-center gap-2">
                             <span>( {{ entry.enumSource }} )</span>
                             <a v-if="docUrl(entry)" :href="docUrl(entry)" target="_blank" rel="noopener" class="link link-primary">
                                 {{ $t('vocab.viewDocs') }}

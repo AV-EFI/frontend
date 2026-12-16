@@ -128,17 +128,9 @@ test.describe('Sitemap URL Runtime API Smoke', () => {
   test('runtime search endpoint returns strict, interface-aligned hit payloads', async ({ page }) => {
     test.setTimeout(120_000);
 
-    await page.goto('/search', { waitUntil: 'domcontentloaded' });
-
-    const runtimePublic = await page.evaluate(() => {
-      const win = window as Window & {
-        __NUXT__?: { config?: { public?: { searchApiPath?: unknown } } };
-      };
-      return win.__NUXT__?.config?.public ?? null;
-    });
-    expect(runtimePublic, 'window.__NUXT__.config.public unavailable').toBeTruthy();
-    expect(typeof runtimePublic?.searchApiPath).toBe('string');
-    const searchPath = runtimePublic?.searchApiPath as string;
+    // Read the served HTML: Nuxt removes window.__NUXT__.config once the app has hydrated.
+    const searchPageResponse = await page.goto('/search', { waitUntil: 'domcontentloaded' });
+    const searchPath = (await searchPageResponse!.text()).match(/searchApiPath:"([^"]+)"/)?.[1] ?? '';
     expect(searchPath, 'regular search must use the backend frontend/search endpoint, not local msearch').toBe('frontend/search');
     const responsePromise = page.waitForResponse(
       (resp) => resp.request().method() === 'POST' && resp.url().includes(searchPath),

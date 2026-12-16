@@ -23,11 +23,12 @@ test.describe('Search backend error resilience', () => {
     const warningAlert = page.locator('.alert-error[role="alert"]').first();
     await expect(warningAlert).toBeVisible({ timeout: 15_000 });
 
-    const clearAllButton = page.getByRole('button', { name: /clear all/i });
-    await expect(clearAllButton).toBeVisible();
-    await clearAllButton.click({ force: true });
+    const searchInput = page.getByRole('main').getByRole('combobox').first();
+    await searchInput.fill('Berlin');
+    await searchInput.press('Enter');
 
-    await expect(page).toHaveURL(/\/search/);
+    await expect(page).toHaveURL(/query=Berlin/);
+    await expect(warningAlert).toBeVisible();
     await expect(page.getByRole('main')).toBeVisible();
   });
 });

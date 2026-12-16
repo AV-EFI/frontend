@@ -271,7 +271,7 @@
         </div>
 
         <!-- Pagination -->
-        <div v-if="totalPages > 1" class="flex items-center justify-center gap-2 mt-4">
+        <div v-if="totalPages > 1" class="flex flex-wrap items-center justify-center gap-2 mt-4">
             <button class="btn btn-sm" :disabled="currentPage === 1" @click="currentPage = 1">
                 <Icon name="tabler:chevrons-left" class="icon-inline" />
             </button>
