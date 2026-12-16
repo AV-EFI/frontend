@@ -148,10 +148,9 @@
 <script lang="ts" setup>
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { computed, inject, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Slider from '@vueform/slider';
-import { SEARCH_REFINEMENT_COORDINATOR_KEY } from '~/composables/searchRefinementCoordinator';
 import { useAppliedFacets } from '~/composables/useAppliedFacets';
 
 // Kept outside the template: an inline array is a new value on every render, which makes
@@ -192,7 +191,6 @@ const isNumeric = computed(() =>
 const pending = ref<[number, number] | null>(null);
 const lastApplied = ref<[number, number] | null>(null);
 
-const refinementCoordinator = inject(SEARCH_REFINEMENT_COORDINATOR_KEY, null);
 const isRefined = useAppliedFacets().isRefined(() => props.attributeName ?? '');
 
 // helpers
@@ -246,43 +244,17 @@ function resetLocal(range: any) {
 }
 
 function handleFacetToggle(refine: ((value: unknown) => void) | undefined, value: unknown) {
-    if (!refine) return;
-
-    if (refinementCoordinator) {
-        refinementCoordinator.runRefinementAction('panel-facet-toggle', () => {
-            refine(value);
-        });
-        return;
-    }
-
-    refine(value);
+    refine?.(value);
 }
 
 function applyRefinement(refine: (v: any) => void, range: any) {
     try {
         if (!pending.value) return;
         const [lo, hi] = pending.value;
-        if (lo === boundMin(range ?? {}) && hi === boundMax(range ?? {})) {
-            if (refinementCoordinator) {
-                refinementCoordinator.runRefinementAction('panel-range-apply', () => {
-                    refine?.({ min: undefined, max: undefined });
-                });
-            } else {
-                refine?.({ min: undefined, max: undefined });
-            }
-            lastApplied.value = [lo, hi];
-            return;
-        }
+        const isFullRange = lo === boundMin(range ?? {}) && hi === boundMax(range ?? {});
 
-        if (refinementCoordinator) {
-            refinementCoordinator.runRefinementAction('panel-range-apply', () => {
-                refine?.({ min: lo, max: hi });
-            });
-        } else {
-            refine?.({ min: lo, max: hi });
-        }
+        refine?.(isFullRange ? { min: undefined, max: undefined } : { min: lo, max: hi });
         lastApplied.value = [lo, hi];
-
     }
     catch (error) {
         console.error('Error applying refinement:', error);

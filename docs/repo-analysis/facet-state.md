@@ -28,5 +28,4 @@ Stand: 2026-12-16. Die URL ist die gespeicherte Form der angewendeten Filter.
 ## Offen
 
 - Schreibzugriff hinter dasselbe Modul verschieben (Vorschlag Schritt 3).
-- `searchRefinementCoordinator` sendet `avefi:search-refinement-action`; im Anwendungscode hört niemand darauf.
-- Bei einer Suche gehen kurz nacheinander zwei Anfragen an das Backend. Ursache nicht untersucht.
+- Beim ersten Seitenaufruf gehen zwei Anfragen an das Backend, weil nachgeladene Widgets sich erst nach dem Start anmelden.

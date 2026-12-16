@@ -1,7 +1,6 @@
 import { inject } from 'vue';
 import type { UiState } from 'instantsearch.js';
 import type { LocationQueryRaw } from 'vue-router';
-import { SEARCH_REFINEMENT_COORDINATOR_KEY } from '~/composables/searchRefinementCoordinator';
 import { clickableFacetConfig } from '~/config/clickableFacetConfig';
 import { normalizedValue, readFacetValues, readRefinementList } from '~/utils/search/appliedFacets';
 
@@ -79,7 +78,6 @@ export function useSearchFacetToggle() {
   const router = useRouter();
   const runtime = useRuntimeConfig();
   const instantSearchInstance = inject<InstantSearchInstance | null>('$_ais_instantSearchInstance', null);
-  const refinementCoordinator = inject(SEARCH_REFINEMENT_COORDINATOR_KEY, null);
 
   function numericQueryKey(attribute: string, operator: string): string {
     return `numericRefinement[${attribute}][${operator}]`;
@@ -219,15 +217,8 @@ export function useSearchFacetToggle() {
       return true;
     };
 
-    const operation = () => {
-      if (updateInstantSearch()) return;
+    if (!updateInstantSearch()) {
       window.location.assign(router.resolve(facetToggleLocation(attribute, normalized)).href);
-    };
-
-    if (refinementCoordinator) {
-      refinementCoordinator.runRefinementAction('result-facet-toggle', operation);
-    } else {
-      operation();
     }
   }
 

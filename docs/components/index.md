@@ -15,7 +15,6 @@ Generated from current Vue component files on 2026-07-27. Each component page is
 - [KeyActionRowsComp](KeyActionRowsComp.md) - `components/detail/KeyActionRowsComp.vue`
 - [KeyValueComp](KeyValueComp.md) - `components/detail/KeyValueComp.vue`
 - [KeyValueListComp](KeyValueListComp.md) - `components/detail/KeyValueListComp.vue`
-- [LogListComp](LogListComp.md) - `components/detail/LogListComp.vue`
 - [ManifestationHeaderComp](ManifestationHeaderComp.md) - `components/detail/ManifestationHeaderComp.vue`
 - [ManifestationListComp](ManifestationListComp.md) - `components/detail/ManifestationListComp.vue`
 - [MergeToolListComp](MergeToolListComp.md) - `components/detail/MergeToolListComp.vue`

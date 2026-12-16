@@ -108,7 +108,6 @@ _None found by static scan._
 
 ## Local Imports
 
-- `~/composables/searchRefinementCoordinator`
 - `~/composables/useMatomoTracking`
 - `~/utils/searchResultCounts`
 
@@ -166,7 +165,6 @@ This behavior is locked by tests:
 
 ## Central Refinement Coordination
 
-Refinement actions are coordinated centrally in `InstantSearchTemplateAVefi.vue` through `searchRefinementCoordinator`.
 
 Action paths covered:
 
@@ -175,7 +173,6 @@ Action paths covered:
 - Clear-all refinements
 - Production-year clear
 
-The coordinator emits `avefi:search-refinement-action` for traceability and shared handling.
 
 Behavior contract test:
 

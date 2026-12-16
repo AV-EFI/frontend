@@ -279,7 +279,6 @@
 
 <script setup lang="ts">
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { SEARCH_REFINEMENT_COORDINATOR_KEY, type SearchRefinementAction } from '~/composables/searchRefinementCoordinator';
 import { useMatomoTracking } from '~/composables/useMatomoTracking';
 import { getDisplayedWorksCount } from '~/utils/searchResultCounts';
 import { getFacetIcon } from '~/models/interfaces/manual/IFacetIconMapping';
@@ -339,31 +338,8 @@ const productionYearLabel = computed(() => {
 const isClearingAllRefinements = ref(false);
 const clearRefinementsRef = ref<any>(null);
 
-function notifyRefinementAction(action: SearchRefinementAction) {
-    if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('avefi:search-refinement-action', {
-            detail: {
-                action,
-                timestamp: Date.now(),
-            },
-        }));
-    }
-}
-
-function runRefinementAction(action: SearchRefinementAction, operation: () => void) {
-    operation();
-    notifyRefinementAction(action);
-}
-
-provide(SEARCH_REFINEMENT_COORDINATOR_KEY, {
-    runRefinementAction,
-    notifyRefinementAction,
-});
-
 function handleCurrentRefinementRemove(refine: (refinement: unknown) => void, refinement: unknown) {
-    runRefinementAction('current-refinement-remove', () => {
-        refine(refinement);
-    });
+    refine(refinement);
 }
 
 async function clearProductionYearRefinement() {
@@ -394,8 +370,6 @@ async function clearProductionYearRefinement() {
     if (process.client) {
         window.dispatchEvent(new CustomEvent('avefi:clear-production-year'));
     }
-
-    notifyRefinementAction('clear-production-year');
 }
 
 async function handleClearAllRefinements() {
@@ -432,13 +406,12 @@ async function handleClearAllRefinements() {
         }
 
         await nextTick();
-        notifyRefinementAction('clear-all-refinements');
     } finally {
         isClearingAllRefinements.value = false;
     }
 }
 
-import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount, provide } from 'vue';
+import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useAppliedFacets } from '~/composables/useAppliedFacets';
 import { createSearchRequestClient, type FacetSuggestionResponse } from '~/utils/search/searchRequestClient';
 import { createSearchStateMapping } from '~/utils/search/searchStateMapping';

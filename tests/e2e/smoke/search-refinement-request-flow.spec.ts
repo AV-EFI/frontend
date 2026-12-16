@@ -71,33 +71,20 @@ async function acceptCookiesIfPresent(page: Page) {
   }
 }
 
-async function getRefinementActions(page: Page) {
-  return page.evaluate(() =>
-    (window as Window & { __avefiRefinementActions?: string[] }).__avefiRefinementActions ?? [],
-  );
-}
-
-async function expectRefinementAction(page: Page, action: () => Promise<void>, expectedAction: string) {
-  const before = await getRefinementActions(page);
+async function expectSearchRequest(
+  requests: string[],
+  action: () => Promise<void>,
+  matches: (body: string) => boolean,
+) {
+  const before = requests.length;
   await action();
   await expect
-    .poll(async () => getRefinementActions(page), { timeout: 10_000 })
-    .toContain(expectedAction);
-
-  const after = await getRefinementActions(page);
-  expect(after.length).toBeGreaterThanOrEqual(before.length + 1);
+    .poll(() => requests.slice(before).some(matches), { timeout: 10_000 })
+    .toBe(true);
 }
 
 async function runRefinementRequestFlow(page: Page, path: string) {
-  await page.addInitScript(() => {
-    (window as Window & { __avefiRefinementActions?: string[] }).__avefiRefinementActions = [];
-    window.addEventListener('avefi:search-refinement-action', (event: Event) => {
-      const action = (event as CustomEvent).detail?.action;
-      if (typeof action === 'string') {
-        (window as Window & { __avefiRefinementActions?: string[] }).__avefiRefinementActions?.push(action);
-      }
-    });
-  });
+  const requests: string[] = [];
 
   await page.route(`**${SEARCH_ENDPOINT_SEGMENT}**`, async (route) => {
     const request = route.request();
@@ -106,6 +93,7 @@ async function runRefinementRequestFlow(page: Page, path: string) {
       return;
     }
 
+    requests.push(request.postData() ?? '');
     const payload = request.postDataJSON() as { requests?: Array<{ params?: Record<string, unknown> }> };
 
     const firstRequestParams = payload?.requests?.[0]?.params;
@@ -131,45 +119,38 @@ async function runRefinementRequestFlow(page: Page, path: string) {
   const firstFacetCheckbox = page.locator('input.ais-RefinementList-checkbox[type="checkbox"]:visible').first();
   await expect(firstFacetCheckbox).toBeVisible({ timeout: 10_000 });
 
-  await expectRefinementAction(
-    page,
-    async () => {
-      if (await firstFacetCheckbox.isChecked()) {
-        await firstFacetCheckbox.uncheck({ force: true });
-      }
-      await firstFacetCheckbox.check({ force: true });
-    },
-    'panel-facet-toggle',
-  );
+  // The chosen facet value must reach the backend. Removing it is checked in the URL, because the
+  // unfiltered result comes from the client cache and sends no new request.
+  const filteredInUrl = () => /[a-z_]+\[0\]=/.test(decodeURIComponent(page.url()));
 
-  await expectRefinementAction(
-    page,
-    async () => {
-      const activeRefinementRemoveLink = page.locator('[aria-labelledby="active-facets-heading"] a').first();
-      await expect(activeRefinementRemoveLink).toBeVisible({ timeout: 10_000 });
-      await activeRefinementRemoveLink.click({ force: true });
-    },
-    'current-refinement-remove',
-  );
+  await expectSearchRequest(requests, async () => {
+    if (await firstFacetCheckbox.isChecked()) {
+      await firstFacetCheckbox.uncheck({ force: true });
+    }
+    await firstFacetCheckbox.check({ force: true });
+  }, body => body.includes('facetFilters'));
+  await expect.poll(filteredInUrl).toBe(true);
 
-  const clearAllButton = page.getByRole('button', { name: /clear all/i });
+  const removeLink = page.locator('[aria-labelledby="active-facets-heading"] a').first();
+  await expect(removeLink).toBeVisible({ timeout: 10_000 });
+  await removeLink.click({ force: true });
+  await expect.poll(filteredInUrl).toBe(false);
+
+  await firstFacetCheckbox.check({ force: true });
+  await expect.poll(filteredInUrl).toBe(true);
+
+  const clearAllButton = page.getByRole('button', { name: /clear all|alle filter/i }).first();
   await expect(clearAllButton).toBeVisible();
-
-  await expectRefinementAction(
-    page,
-    async () => {
-      await clearAllButton.click({ force: true });
-    },
-    'clear-all-refinements',
-  );
+  await clearAllButton.click({ force: true });
+  await expect.poll(filteredInUrl).toBe(false);
 }
 
 test.describe('Search refinement request flow', () => {
-  test('SRR-001 panel toggle, active-refinement delete, and clear-all use centralized refinement actions (without query)', async ({ page }) => {
+  test('SRR-001 panel toggle, active-refinement delete, and clear-all apply and remove the filter (without query)', async ({ page }) => {
     await runRefinementRequestFlow(page, '/search');
   });
 
-  test('SRR-002 panel toggle, active-refinement delete, and clear-all use centralized refinement actions (with query)', async ({ page }) => {
+  test('SRR-002 panel toggle, active-refinement delete, and clear-all apply and remove the filter (with query)', async ({ page }) => {
     await runRefinementRequestFlow(page, '/search?query=Berlin');
     await expect(page).toHaveURL(/query=Berlin/);
   });

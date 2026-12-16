@@ -340,27 +340,6 @@ describe('InstantSearchTemplateAVefi – clear all refinements button', () => {
     expect(input()).toBe('Berlin');
   });
 
-  test('clear-all dispatches a centralized refinement action event', async () => {
-    const actionSpy = vi.fn();
-    const listener = (event: Event) => {
-      actionSpy((event as CustomEvent).detail?.action);
-    };
-    window.addEventListener('avefi:search-refinement-action', listener as EventListener);
-
-    try {
-      const wrapper = mountComponent();
-      const clearAllBtn = wrapper.find('button[aria-label="clearallfilters"]');
-      expect(clearAllBtn.exists()).toBe(true);
-
-      await clearAllBtn.trigger('click');
-      await flushPromises();
-
-      expect(actionSpy).toHaveBeenCalledWith('clear-all-refinements');
-    } finally {
-      window.removeEventListener('avefi:search-refinement-action', listener as EventListener);
-    }
-  });
-
   test('clicking an active refinement calls refine with that refinement', async () => {
     currentRefinementsItemsMock.value = [
       {
@@ -390,41 +369,6 @@ describe('InstantSearchTemplateAVefi – clear all refinements button', () => {
         value: 'Arbeit',
       }),
     );
-  });
-
-  test('clicking an active refinement dispatches centralized refinement action event', async () => {
-    currentRefinementsItemsMock.value = [
-      {
-        label: 'subjects',
-        refinements: [
-          {
-            attribute: 'subjects',
-            type: 'disjunctive',
-            value: 'Arbeit',
-            label: 'Arbeit',
-          },
-        ],
-      },
-    ];
-
-    const actionSpy = vi.fn();
-    const listener = (event: Event) => {
-      actionSpy((event as CustomEvent).detail?.action);
-    };
-    window.addEventListener('avefi:search-refinement-action', listener as EventListener);
-
-    try {
-      const wrapper = mountComponent();
-      const removeLink = wrapper.find('a[aria-label="remove subjects Arbeit"]');
-      expect(removeLink.exists()).toBe(true);
-
-      await removeLink.trigger('click');
-      await flushPromises();
-
-      expect(actionSpy).toHaveBeenCalledWith('current-refinement-remove');
-    } finally {
-      window.removeEventListener('avefi:search-refinement-action', listener as EventListener);
-    }
   });
 
   test('wraps the provided search client instead of creating a regular-search endpoint internally', async () => {

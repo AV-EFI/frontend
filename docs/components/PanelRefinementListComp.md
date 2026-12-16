@@ -63,7 +63,6 @@ _None found by static scan._
 ## Local Imports
 
 - `@/models/interfaces/manual/IFacetIconMapping`
-- `~/composables/searchRefinementCoordinator`
 
 ## Template Component Tags
 

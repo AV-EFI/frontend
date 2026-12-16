@@ -235,7 +235,10 @@ watch(
         const nextState = getStateFromRoute(query as Record<string, unknown>);
 
         sliderValue.value = [...nextState.range] as [number, number];
-        appliedSliderValue.value = [...nextState.range] as [number, number];
+        // A new array would rebuild ais-configure's parameters and repeat the search.
+        if (nextState.range.some((year, i) => year !== appliedSliderValue.value[i])) {
+            appliedSliderValue.value = [...nextState.range] as [number, number];
+        }
         prodYearOnly.value = nextState.prodYearOnly;
         appliedProdYearOnly.value = nextState.prodYearOnly;
     }
