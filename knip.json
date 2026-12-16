@@ -5,7 +5,6 @@
     "tailwind.colors.ts",
     "playwright*.config.ts",
     "components/disambiguation/*.vue",
-    "components/views/ManifestationViewCompAVefi.vue",
     "pages/**/*.vue",
     "layouts/**/*.vue",
     "server/**/*.{ts,js,mjs}",
