@@ -31,7 +31,7 @@ For technical and domain facts:
 1. Current AVefi schema: `models/interfaces/schema/*`
 2. Current API contracts and implementation: `server/api/**`, `tests/e2e/api/**`, `tests/e2e/utils/elastic-contracts.ts`
 3. Accepted architecture/domain decisions: `docs/repo-analysis/**`
-4. Current glossary and vocabulary files: `data/glossary.ts`, `assets/data/vocab.json`, `models/interfaces/schema/locale_messages.json`
+4. Current glossary and vocabulary files: `assets/data/vocab.json`, `models/interfaces/schema/locale_messages.json`
 5. AVefi Gestaltungshandbuch
 6. Issues and discussions
 
@@ -39,14 +39,13 @@ For visual implementation:
 
 1. Current theme and token configuration: `assets/scss/main.scss`, `tailwind.config.ts`, `tailwind.colors.ts`
 2. Current shared components: `components/global/**`, `components/micro/**`, `components/search/**`, `components/detail/**`, `components/views/**`
-3. Accepted visual decisions: `docs/visual-ui-audit.md`
-4. AVefi Gestaltungshandbuch
-5. Historic screenshots and mockups
+3. AVefi Gestaltungshandbuch
+4. Historic screenshots and mockups
 
 For brand, language, and communication:
 
 1. AVefi Gestaltungshandbuch, when available
-2. Current glossary and editorial copy: `data/glossary.ts`, `i18n/locales/de.ts`, `i18n/locales/en.ts`
+2. Current glossary and editorial copy: `assets/data/vocab.json`, `i18n/locales/de.ts`, `i18n/locales/en.ts`
 3. Accepted communication decisions
 4. Existing published materials and press content: `pages/press.vue`, `public/press/manifest.json`
 
@@ -65,11 +64,11 @@ When sources conflict, do not silently choose one. Link or name the conflicting 
 - Public routes: `pages/index.vue`, `pages/search/index.vue`, `pages/res/[prefix]/[id].vue`, `pages/faq.vue`, `pages/vocab.vue`, `pages/press.vue`, `pages/accessibility.vue`
 - Protected/internal routes: `pages/protected/**`, `pages/admin/user_tooltips.vue`, `pages/explorer-poc.vue`
 - Search implementation: `searchConfig_avefi.ts`, `components/global/SearchCompReduced.vue`, `components/global/SearchCompExtended.vue`, `components/search/SearchSection.vue`, `components/search/InstantSearchTemplateAVefi.vue`, `components/search/QueryAutocompleteCore.vue`
-- Detail implementation: `pages/res/[prefix]/[id].vue`, `components/views/WorkViewCompAVefi.vue`, `components/views/ManifestationViewCompAVefi.vue`, `components/views/CompilationViewCompAVefi.vue`, `components/detail/**`
+- Detail implementation: `pages/res/[prefix]/[id].vue`, `components/views/WorkViewCompAVefi.vue`, `components/views/CompilationViewCompAVefi.vue`, `components/detail/**`
 - Navigation and drawers: `components/global/NavBar.vue`, `components/global/ComparisonDrawer.vue`, `components/global/ContactDrawer.vue`
 - State: `stores/searchParams.ts`, `stores/compareList.ts`, `stores/favourites.ts`, `stores/locale.ts`
 - Accessibility page/copy/tests: `pages/accessibility.vue`, `i18n/locales/*`, `tests/unit/source-guards/*a11y*.spec.ts`
-- Existing UX/architecture docs: `docs/visual-ui-audit.md`, `docs/repo-analysis/**`
+- Existing UX/architecture docs: `docs/repo-analysis/**`
 - Agent instructions found before this document: `.claude/settings.local.json`; no existing `AGENTS.md`, `CLAUDE.md`, or Copilot instructions were found.
 
 ## Domain Model
@@ -90,7 +89,7 @@ Use schema terms, not invented replacements.
 - The inspected handbook export confirms the same German and English claim strings.
 - Prefer `platform` or, in German contexts, `Plattform`/`Verbundsystem` over `portal`/`Portal`; explain `Verbundsystem` when used.
 - Public navigation terms include film research/search, FAQ, vocabulary, accessibility, press, comparison, favourites, and contact.
-- Current glossary entries live in `data/glossary.ts`; schema-derived vocabulary lives in `assets/data/vocab.json` and `models/interfaces/schema/*`.
+- Current glossary and schema-derived vocabulary live in `assets/data/vocab.json` and `models/interfaces/schema/*`.
 - Several German strings in source show encoding damage. Do not treat mojibake as editorial guidance; verify copy against the handbook or accepted editorial sources before editing user-facing language.
 
 ## Handbook Rules For Platform UX
@@ -124,7 +123,5 @@ Detailed notes: `docs/ux/accessibility.md`
 
 - The live Gestaltungshandbuch could not be verified; the inspected 2026-05-13 export is marked Work in Progress and should be checked against the live page when access is available.
 - Current theme tokens conflict between `assets/scss/main.scss`, `tailwind.config.ts`, and `_variables.scss` for some domain colors. Implementation currently renders through SCSS/DaisyUI v5, but the discrepancy should be resolved as a design decision.
-- `data/glossary.ts` contains concise human definitions, while schema-derived vocab files contain broader technical vocabulary. Their ownership and synchronization are not documented.
-- Search/detail field ordering includes dated layout maps in `models/interfaces/detail-layout-map.ts` and `models/interfaces/search-layout-map.ts`; some entries are marked missing, derived, duplicates, or UX questions.
 - No documented user research or usability-test findings were found in the repository.
 - The handbook says future updates may be driven by feedback from usage and tests, but the export itself is not a user-research report.

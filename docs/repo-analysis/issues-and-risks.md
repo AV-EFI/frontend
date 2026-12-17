@@ -18,7 +18,6 @@ This list is prioritized for later cleanup. It is intentionally biased toward ar
 Examples:
 
 - `pages/res/[prefix]/[id].vue` still fetches directly from public `elasticApiBase`
-- `searchConfig_avefi.ts` hard-codes an Elasticsearch host IP
 - other flows go through Nitro endpoints
 
 Impact:
@@ -53,7 +52,6 @@ Symptoms:
 - `/protected/*` tools still ship with the public app
 - old FormKit schema JSON still present
 - Vuex-era `stores/index.ts` remains
-- one orphan Cypress component spec remains: `components/global/ThemeSwitch.cy.ts`
 
 Impact:
 
@@ -109,8 +107,6 @@ Impact:
 
 ### 7. There are concrete stale or placeholder files
 
-- `composables/useMail.ts` is empty
-- `types/AVefiUser.ts` is empty
 - `config/metaIconConfig.json` is empty
 - `pages/nuxt.config.ts` is effectively a no-op
 
@@ -122,7 +118,6 @@ Current state:
 - Playwright smoke, SEO, contact, and live backend API contract suites exist
 - data-quality reporting suites exist and are intentionally report-first
 - CI runs zero-warning lint + unit contracts, typecheck, accessibility smoke, and backend API contracts as required gates
-- one orphan Cypress component spec: `components/global/ThemeSwitch.cy.ts`
 - coverage remains thinner for protected/internal tooling, POC explorer surfaces, and broad visual regressions beyond the basic accessibility smoke
 
 ### 9. Generation scripts still carry surprising side effects

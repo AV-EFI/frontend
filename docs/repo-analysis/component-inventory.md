@@ -4,12 +4,7 @@ This file used to contain a static usage snapshot for every file under `componen
 
 ## Current Status
 
-As of the 2026-08-13 source check:
-
-- `components/` contains 100 Vue components.
-- `components/global/ThemeSwitch.cy.ts` is the only non-Vue file directly under the component tree.
-- `docs/components/` contains 99 generated component pages, excluding `index.md` and `handover-audit.md`.
-- `components/global/MaintenanceBanner.vue` is the one current Vue component without a matching generated component page.
+As of 2026-12-17, `components/` contains 112 Vue components. The generated pages in `docs/components/` are older and incomplete; check the source.
 
 ## Current Sources Of Truth
 

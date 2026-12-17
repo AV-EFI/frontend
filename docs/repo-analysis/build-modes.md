@@ -68,7 +68,7 @@ The distinction is implemented through `NUXT_BUILD_PROFILE`:
 - `local`: fast local workflow
 - `ci`: full build checks
 
-The helper script [scripts/run-with-env.mjs](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/scripts/run-with-env.mjs) exists so npm scripts can set that env var consistently on Windows and Unix-like shells.
+The helper script [scripts/run-with-env.mjs](../../scripts/run-with-env.mjs) exists so npm scripts can set that env var consistently on Windows and Unix-like shells.
 
 ## What is still expensive
 
@@ -76,9 +76,9 @@ Even the local build is still a real Nuxt production build, so it is not "instan
 
 The heaviest strict-path costs still come from:
 
-- [scripts/generate-interfaces.mjs](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/scripts/generate-interfaces.mjs)
-- [scripts/generate-query-suggestions.ts](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/scripts/generate-query-suggestions.ts)
-- prerender and link checking in [nuxt.config.ts](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/nuxt.config.ts)
+- [scripts/generate-interfaces.mjs](../../scripts/generate-interfaces.mjs)
+- [scripts/generate-query-suggestions.ts](../../scripts/generate-query-suggestions.ts)
+- prerender and link checking in [nuxt.config.ts](../../nuxt.config.ts)
 
 ## Follow-up ideas
 

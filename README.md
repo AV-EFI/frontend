@@ -12,199 +12,164 @@
 - [Agent guide](AGENTS.md): repository context and source-of-truth rules for AI coding agents and contributors.
 - [Documentation index](docs/README.md): map of architecture, UX, design, component, composable, and testing documentation.
 
-For developer handover, start with `docs/README.md`, then read `UX.md`, `DESIGN.md`, and `docs/repo-analysis/architecture.md`.
+New here? Start with **Getting started** below. For deeper context read `docs/README.md`, then `UX.md`, `DESIGN.md`, and `docs/repo-analysis/architecture.md`.
 
 ---
 
-## 📦 Production Setup
+## Architecture overview
 
-In production, all containers run in a shared Docker network. Traefik acts as the reverse proxy.  
-The **frontend is prebuilt into a production Docker container** and served as a Node.js app.
+```mermaid
+flowchart LR
+    user(["Browser"])
+    proxy["Traefik reverse proxy"]
 
-- Traefik routes frontend requests (`/`) to the container `av-efi-frontend`
-- Backend requests (`/api/v1/`, `/auth/`, etc.) are routed separately
-- The frontend is served via Nuxt’s `.output/server/index.mjs`
+    subgraph fe["This repository: Nuxt 4"]
+        direction TB
+        subgraph app["Vue app, server-rendered then in the browser"]
+            search["Search /search<br/>vue-instantsearch + Searchkit"]
+            detail["Work detail /res/:prefix/:id"]
+            content["Home, FAQ, vocabulary,<br/>norm data, comparison"]
+            login["Login state<br/>utils/auth"]
+        end
+        nitro["Nitro server /api/*<br/>suggestions, norm data, statistics,<br/>mail, news, press kit, sitemaps"]
+        files[("Files in the repo<br/>vocabulary, tooltips, generated schema")]
+    end
 
-### Run production setup (including reverse proxy)
+    subgraph be["Repository av-efi/api"]
+        api["FastAPI backend"]
+        db[("PostgreSQL<br/>sessions")]
+    end
 
-1. Build and start the full stack (Traefik + Frontend + Backend):
-   ```bash
-   docker compose up -d --build
-   ```
+    es[("Elasticsearch")]
+    pid["ePIC PID service"]
+    ac["AcademicCloud login"]
+    smtp["SMTP server"]
+    feed["TIB news feed"]
+    matomo["Matomo, after consent"]
 
-2. Open in browser:
-   ```
-   http://localhost:8080/
-   ```
+    user --> proxy
+    proxy -->|"pages and /api/*"| fe
+    proxy -->|"/rest/v1/* and /auth/*"| api
 
-> Do **not** access `localhost:3000` in production. The only correct entry point is through Traefik on port 8080.
+    search -->|"POST /rest/v1/frontend/search"| proxy
+    detail -->|"GET /rest/v1/frontend/view"| proxy
+    login -->|"/auth/*"| proxy
+    content -->|"/api/*"| nitro
+    search -->|"suggestions"| nitro
+    nitro --- files
 
----
-
-## 💻 Local Development Setup
-
-To work on the frontend code with hot module replacement (HMR), you must run a **dummy container named `av-efi-frontend`** to simulate the production network.
-
-This is necessary because Traefik expects a container with that name for service routing.
-
----
-
-### ✅ Prerequisites
-
-- Docker Desktop (with WSL2 if on Windows)
-- VPN connection to GWDG **must be active** to retrieve backend and Elasticsearch data
-- Nuxt development server runs on your **host machine**
-- The dummy container **proxies** to `host.docker.internal:3000`
-
----
-
-### 🚀 Start local development
-
-```bash
-docker compose -f docker-compose.dev.yml up -d
+    api --> es
+    api --> db
+    api --> pid
+    api --> ac
+    nitro -->|"direct queries"| es
+    nitro -->|"statistics, sitemaps"| api
+    nitro --> smtp
+    nitro --> feed
+    user -.-> matomo
 ```
 
-This creates a lightweight dummy container called `av-efi-frontend`:
-
-```yaml
-version: "3.8"
-
-services:
-  av-efi-frontend:
-    image: alpine/socat
-    container_name: av-efi-frontend
-    command: tcp-listen:3000,fork,reuseaddr tcp-connect:${DEV_FORWARD_HOST:-host.docker.internal}:${DEV_FORWARD_PORT:-3000}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    networks:
-      - proxy-network
-    restart: unless-stopped
-
-networks:
-  proxy-network:
-    name: proxy-network
-    external: true
-```
+Elasticsearch is reached on two paths: search and detail pages go through the backend, some `/api/elastic/*` routes of this repository query it directly.
 
 ---
 
-### 🛠️ Then run Nuxt on the host machine
+## Getting started
+
+The local stack has three parts, each in its own repository of the GitLab group [av-efi](https://gitlab.gwdg.de/av-efi):
+
+| Part | Repository | Address |
+|---|---|---|
+| Traefik reverse proxy | `av-efi/reverse-proxy` | `localhost:8080` (entry point) |
+| Backend API with PostgreSQL | `av-efi/api` | behind the proxy at `/rest/v1/` and `/auth/` |
+| This frontend | `av-efi/frontend` | behind the proxy at `/` |
+
+A local backend is needed because the public API does not allow browser requests from `localhost`.
+
+### Contacts
+
+For repository access, credentials and questions about the setup:
+
+- Elias Oltmanns (GitLab: `eoltman`)
+- Sven Bingert (GitLab: `sbinger1`)
+
+### Prerequisites
+
+- Access to the three repositories (see **Contacts**)
+- Node.js 24 (see `.nvmrc`) with Corepack: `corepack enable`
+- Docker (Docker Desktop with WSL2 on Windows)
+- GWDG VPN, needed for Elasticsearch
+
+### 1. Reverse proxy
+
+In a checkout of `av-efi/reverse-proxy`:
 
 ```bash
+docker compose up -d
+```
+
+This also creates the Docker network `proxy-network`, which the other parts join. Start it first.
+
+### 2. Backend
+
+In a checkout of `av-efi/api`:
+
+```bash
+cp config/config.ini.example config/config.ini
+docker network create --opt mtu=1450 --internal db-network   # once
+docker compose -f docker-compose.dev.yml up -d --build
+```
+
+The README of that repository is the reference if these steps differ.
+
+### 3. Frontend
+
+In this repository:
+
+```bash
+cp .env.example .env.local                      # then fill in the empty values
+docker compose -f docker-compose.dev.yml up -d  # forwards the proxy to Nuxt on your machine
+corepack enable
 yarn install
 yarn dev
 ```
 
-Nuxt will be served locally at:
+Open **http://localhost:8080/**. Nuxt listens on port 3000, but opening it directly bypasses the proxy, so backend requests fail.
 
-```
-http://localhost:3000/
-```
+The values that are not in `.env.example` (Elasticsearch host and key, SMTP) come from the team (see **Contacts**).
 
-**But you must access it through Traefik:**
+### Branches and releases
 
-```
-http://localhost:8080/
-```
-
-> If you open `localhost:3000` directly, you **bypass Traefik** and backend/API routes will fail.
-
-If `http://localhost:8080/` returns `502 Bad Gateway` while `http://localhost:3000/` works, the problem is the Docker forwarding hop, not Nuxt itself.
-
-Check in this order:
-
-1. Restart the dummy proxy container:
-   ```bash
-   docker compose -f docker-compose.dev.yml down
-   docker compose -f docker-compose.dev.yml up -d
-   ```
-
-2. If Docker Desktop still cannot reach `host.docker.internal`, override the forward target explicitly:
-   ```powershell
-   $env:DEV_FORWARD_HOST="192.168.2.32"
-   docker compose -f docker-compose.dev.yml up -d
-   ```
-
-3. If you need a non-default port:
-   ```powershell
-   $env:DEV_FORWARD_HOST="192.168.2.32"
-   $env:DEV_FORWARD_PORT="3000"
-   docker compose -f docker-compose.dev.yml up -d
-   ```
-
-Use your actual host IP from `ipconfig`, not the example above.
-
----
-
-## 🔁 If You Just Want to Check the Frontend
-
-If you don't need to edit the code or use HMR:
-
-```bash
-docker compose up --build
+```mermaid
+flowchart LR
+    schema["AV-EFI/av-efi-schema"] -->|"yarn generate:interfaces"| types["Generated types and vocabulary<br/>models/interfaces"]
+    types --> code["Frontend code"]
+    code -->|"push to testbed"| ciT["Pipeline:<br/>tests, image build"]
+    ciT --> testbed["testbed.av-efi.net"]
+    testbed -->|"verified: fast-forward main,<br/>tag deploy-prod-vX.Y.Z"| ciP["Pipeline:<br/>tests, image build"]
+    ciP --> prod["www.av-efi.net"]
+    prod --> mail["SMTP check and<br/>real test mail"]
 ```
 
-Then open:
+| Step | Effect |
+|---|---|
+| Push to `testbed` | The pipeline tests, builds and deploys to https://testbed.av-efi.net |
+| Push to `main` | Records the released state; starts no pipeline by itself |
+| Tag `deploy-prod-vX.Y.Z` on that commit | Deploys to https://www.av-efi.net and runs a real mail smoke test |
 
-```
-http://localhost:8080/
-```
+A release is a fast-forward of `main` to the state tested on `testbed`, followed by the tag. Add user-visible changes to `RELEASE_NOTES.md`.
 
----
+### Troubleshooting
 
-## 🧹 Troubleshooting
-
-### 🔄 Clear stale Node/Vite locks
-
-```bash
-rm -rf node_modules .yarn/cache .yarn/install-state.gz
-yarn cache clean
-yarn install
-```
-
-### ❌ Kill all Node.js processes (Windows)
+`localhost:8080` answers `502 Bad Gateway` while `localhost:3000` works: the forwarding container cannot reach your machine. Restart it, or set the target explicitly (PowerShell, use your own host IP):
 
 ```powershell
-taskkill /F /IM node.exe
+$env:DEV_FORWARD_HOST="192.168.0.10"
+docker compose -f docker-compose.dev.yml up -d
 ```
 
----
+`502` on `/rest/v1/` only: the backend container is not running or has no VPN access to Elasticsearch.
 
-## 📁 File Overview & Comments
-
-### `docker-compose.dev.yml`
-
-Dummy container for Nuxt local development, required to keep Traefik routing intact.
-
-### `nuxt.config.ts`
-
-Includes `vite.hmr.port = 24678` and `watch.usePolling` for file reload in WSL2/Docker.
-
-### `traefik.yaml` or `traefik_dynamic.yaml`
-
-Example snippet for routing:
-
-```yaml
-http:
-  routers:
-    local-home:
-      entryPoints: [local]
-      rule: "Host(`localhost`)"
-      service: home
-
-  services:
-    home:
-      loadBalancer:
-        servers:
-          - url: "http://av-efi-frontend:3000"
-```
-
----
-
-## 🔗 External Docs
-
-- [Nuxt Deployment Docs](https://nuxt.com/docs/getting-started/deployment)
-- [Socat for Docker proxy](https://stackoverflow.com/questions/24365317/how-can-i-access-docker-host-machine-from-container)
+Stale dependencies: delete `node_modules` and `.yarn/install-state.gz`, then run `yarn install`.
 
 ---
 
@@ -235,7 +200,7 @@ $env:E2E_BACKEND_BASE="https://www.av-efi.net/rest/v1"
 npx playwright test tests/e2e/api/ --reporter=list
 ```
 
-Use `yarn test:e2e:api --list` and `yarn test:e2e:api:edge --list` to inspect the current live-backend contract count before relying on older pass/skip baselines. As of 2026-08-13, `test:e2e:api` lists 39 tests and `test:e2e:api:edge` lists 6 tests.
+Use `yarn test:e2e:api --list` and `yarn test:e2e:api:edge --list` to inspect the current live-backend contract count before relying on older pass/skip baselines. As of 2026-12-17, `test:e2e:api` lists 39 tests and `test:e2e:api:edge` lists 6 tests.
 
 #### Facet alias note
 
@@ -296,14 +261,4 @@ For CI lane details and test commands, see `tests/README.md`.
 
 ---
 
-## ✅ Summary
-
-| Environment        | Access URL               | Use Case                    |
-|--------------------|---------------------------|------------------------------|
-| 🐳 Production       | `http://localhost:8080/` | Full setup with reverse proxy |
-| 🛠 Local Dev (Nuxt) | `http://localhost:8080/` | Via dummy container + Nuxt HMR |
-| ⛔ Wrong Access     | `http://localhost:3000/` | ❌ Bypasses Traefik — no API |
-
----
-
-© AVefi Project 2025
+© AVefi Project 2026

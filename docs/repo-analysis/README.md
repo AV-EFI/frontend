@@ -10,17 +10,15 @@ Update 2026-08-13: for current UX/design handover, start with `../README.md`, `.
 
 - Framework: Nuxt 4, Vue 3, Nitro, Pinia, Nuxt i18n, Tailwind 4, DaisyUI, FormKit
 - Source size snapshot:
-  - `components/`: 101 files (100 Vue components plus `ThemeSwitch.cy.ts`)
-  - `pages/`: 35 files
-  - `layouts/`: 13 files
-  - `plugins/`: 13 files
-  - `composables/`: 28 files
+  - `components/`: 112 Vue components
+  - `pages/`: 34 files
+  - `layouts/`: 14 files
+  - `plugins/`: 15 files
+  - `composables/`: 22 files
   - `stores/`: 6 files
-  - `server/api/`: 34 files
-  - `scripts/`: 27 files including `scripts/tests/`
-- Existing docs snapshot:
-  - `docs/components/`: 101 markdown files, including `index.md` and `handover-audit.md`; one current source component (`MaintenanceBanner.vue`) has no matching generated component page
-  - `docs/composables/`: 36 files
+  - `server/api/`: 18 files
+  - `scripts/`: 40 files including `scripts/tests/`
+- Counted on 2026-12-17. `docs/components/` and `docs/composables/` are older generated snapshots; check the source.
 
 ## Files in this folder
 

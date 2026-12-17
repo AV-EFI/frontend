@@ -79,7 +79,6 @@ When the live page or an export is available:
 - Logo and claim assets: `public/img/AV-EFI-Logo.svg`, `public/img/AV-EFI-Logo-dark.svg`, `public/img/avefi_claim_de.svg`, `public/img/avefi_claim_en.svg`
 - Implemented tokens: `assets/scss/main.scss`, `tailwind.config.ts`, `tailwind.colors.ts`
 - Implemented components: `components/global/**`, `components/search/**`, `components/detail/**`, `components/views/**`
-- Existing visual audit: `docs/visual-ui-audit.md`
 
 ## Alignment With Current Implementation
 

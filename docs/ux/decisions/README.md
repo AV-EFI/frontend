@@ -11,9 +11,6 @@ Existing related sources:
 - `docs/repo-analysis/behavior-baseline.md`
 - `docs/repo-analysis/component-behavior-contracts.md`
 - `docs/repo-analysis/test-contract-mapping.md`
-- `docs/visual-ui-audit.md`
-- `models/interfaces/detail-layout-map.ts`
-- `models/interfaces/search-layout-map.ts`
 
 ## Decision Record Template
 

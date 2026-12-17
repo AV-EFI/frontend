@@ -86,9 +86,7 @@ Good first files:
 
 - `composables/useCurrentUrlState.ts`
 - `composables/useSearchHistory.ts`
-- `composables/useSearchSuggestions.ts`
 - `composables/useNormdataUrl.ts`
-- `utils/highlight.ts`
 - `utils/getDataSet.ts`
 
 ### 2. Integration tests for Nitro handlers
@@ -107,7 +105,6 @@ Target first:
 - `server/api/cms/modeltree.get.ts`
 - `server/api/cms/modelhints.get.ts`
 - `server/api/cms/usertooltips.get.ts`
-- `server/api/poc/*`
 - `server/api/elastic/*` wrappers with fetch mocked
 
 The goal is to verify request validation, response shape, and error handling.
@@ -228,7 +225,7 @@ Recommended local sequence before pushing:
 ## Rollout order
 
 1. Keep contract mapping (`behavior-baseline.md` + `component-behavior-contracts.md` + `test-contract-mapping.md`) in sync with code changes.
-2. Expand API contracts for remaining server routes (`cms`, `mail`, `log`, `poc`) with explicit internal-vs-outbound classification.
+2. Expand API contracts for remaining server routes (`cms`, `mail`, `log`) with explicit internal-vs-outbound classification.
 3. Add targeted fixture-based tests for domain discoverability rules (direct-ID/API lookup vs generic discoverability).
 4. Add locale-focused UI tests for translated labels/property rendering (detail/search in `de` + `en`).
 5. Add CI job split for unit/api/e2e smoke lanes to keep feedback fast.

@@ -19,7 +19,6 @@ Primary files:
 - `tailwind.colors.ts`
 - `tailwind.colors.generated.ts`
 - `formkit.theme.ts`
-- `docs/visual-ui-audit.md`
 
 ## Active Tokens
 
@@ -69,7 +68,7 @@ There is a repository conflict between token files:
 - `assets/scss/main.scss` defines current DaisyUI v5 variables used by Tailwind 4 runtime CSS.
 - `tailwind.config.ts` defines older fallback theme values and plugin classes.
 - `assets/scss/_variables.scss` has older semantic colors, including different `compare-list`, `work`, `manifestation`, and `item` values.
-- `docs/visual-ui-audit.md` states that because Tailwind v4 is loaded through `assets/scss/main.scss`, shared classes that must render in the current app also need definitions in `main.scss`.
+- Because Tailwind v4 is loaded through `assets/scss/main.scss`, shared classes that must render in the current app also need definitions in `main.scss`.
 - Aligned with the 2026-10-06 export (audit of the same date): highlight `#ffc0cb`, primary `#4d768d` in both themes, dark work/manifestation/item `#8ea1a1`/`#7c949e`/`#748599`, `--radius-field` 0.25rem, `--radius-box` 0.5rem.
 - `--color-primary-text` is the text/outline role of primary: `#4d768d` in light, `#80a3b5` in dark, because `#4d768d` only reaches 3.65:1 as text on the dark base. `.text-primary`, `.link-primary` and `.btn-outline.btn-primary` read it.
 - The dark theme tokens are duplicated in the inline pre-paint style in `nuxt.config.ts`, which overrides `main.scss`; change both together.
@@ -102,7 +101,7 @@ Generated component docs exist under `docs/components/`; use them as static sour
 
 ## Icons
 
-Current icon module collections are `tabler` and `formkit` in `nuxt.config.ts`. `docs/visual-ui-audit.md` recommends:
+Current icon module collections are `tabler` and `formkit` in `nuxt.config.ts`. Recommendations:
 
 - Use Tabler for general app navigation, search results, drawers, alerts, and global actions.
 - Keep FormKit icons valid for FormKit-rendered form controls and schema/form-heavy workflows.

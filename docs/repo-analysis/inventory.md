@@ -4,28 +4,32 @@
 
 ### Source counts
 
-- `components/`: 101 files (100 Vue components plus `components/global/ThemeSwitch.cy.ts`)
-- `pages/`: 35 files
-- `layouts/`: 13 files
-- `plugins/`: 13 files
-- `composables/`: 28 files
+- `components/`: 112 Vue components
+- `pages/`: 34 files
+- `layouts/`: 14 files
+- `plugins/`: 15 files
+- `composables/`: 22 files
 - `stores/`: 6 files
-- `server/api/`: 34 files
-- `server/utils/`: 11 files
-- `scripts/`: 27 files including `scripts/tests/`
+- `server/api/`: 18 files
+- `server/utils/`: 19 files
+- `scripts/`: 40 files including `scripts/tests/`
+
+Counted on 2026-12-17.
 
 ### Component families
 
-- `global/`: 30 Vue components
-- `detail/`: 14
-- `search/`: 18
-- `views/`: 7
-- `micro/`: 11
-- `home/`: 8
-- `poc/`: 6
+- `global/`: 36
+- `search/`: 19
+- `detail/`: 15
+- `micro/`: 10
+- `explorer/`: 9
+- `home/`: 9
+- `views/`: 6
 - `cart/`: 2
 - `disambiguation/`: 2
-- `input/`: 1
+- `input/`: 2
+- `poc/`: 1
+- `schema/`: 1
 
 ## Route surfaces
 
@@ -73,9 +77,7 @@ These should not be treated as architecture source-of-truth without checking cur
 
 ## Empty or placeholder files
 
-- `composables/useMail.ts`
 - `config/metaIconConfig.json`
-- `types/AVefiUser.ts`
 - `pages/nuxt.config.ts` is a no-op layer config inside the `pages/` directory
 
 ## Likely unused or legacy code
@@ -92,14 +94,11 @@ Most candidates from the older April inventory have since been removed. The curr
 - most `/protected/*` pages
 - old FormKit schema JSON files under `models/formkit-schemas/`
 - old compare/editor flows in `components/global/CompareView*`
-- `components/global/ComparisonComp.vue`
 
 These are still referenced, but they look like older internal tooling rather than current public UX.
 
 ## Small but concrete correctness issues found during inventory
 
-- `components/global/ThemeSwitch.cy.ts` exists, but there is no visible Cypress setup in the repo
-- `components/global/MaintenanceBanner.vue` has source and tests but no matching generated `docs/components/MaintenanceBanner.md`
 
 ## Existing route and feature split
 

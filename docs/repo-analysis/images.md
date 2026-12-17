@@ -4,22 +4,22 @@ This note documents the current image generation setup, the image files that are
 
 As of this cleanup pass:
 
-- the responsive image pipeline now uses [scripts/image-manifest.mjs](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/scripts/image-manifest.mjs) as the source of truth
-- [scripts/optimize-images.mjs](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/scripts/optimize-images.mjs) now supports `--check`, `--clean`, and `--dry-run`
-- [scripts/report-image-metadata.mjs](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/scripts/report-image-metadata.mjs) now reads from that manifest instead of a second hardcoded list
+- the responsive image pipeline now uses [scripts/image-manifest.mjs](../../scripts/image-manifest.mjs) as the source of truth
+- [scripts/optimize-images.mjs](../../scripts/optimize-images.mjs) now supports `--check`, `--clean`, and `--dry-run`
+- [scripts/report-image-metadata.mjs](../../scripts/report-image-metadata.mjs) now reads from that manifest instead of a second hardcoded list
 - the safe stale families and stale derivatives listed below were removed from `public/img`
 
 ## Current generation pipeline
 
-The main image generation entry point is [scripts/optimize-images.mjs](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/scripts/optimize-images.mjs).
+The main image generation entry point is [scripts/optimize-images.mjs](../../scripts/optimize-images.mjs).
 
 Current characteristics:
 
 - it uses a hardcoded `responsiveImages` array
 - it generates only WebP in practice, but still carries unused JPEG code paths
-- it also reads [data/issuer-images.json](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/data/issuer-images.json) and rewrites issuer logos to `.webp`
+- it also reads [data/issuer-images.json](../../data/issuer-images.json) and rewrites issuer logos to `.webp`
 - it is not derived from actual runtime usage in pages/components
-- [scripts/report-image-metadata.mjs](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/scripts/report-image-metadata.mjs) has its own stale hardcoded target list instead of sharing a source of truth
+- [scripts/report-image-metadata.mjs](../../scripts/report-image-metadata.mjs) has its own stale hardcoded target list instead of sharing a source of truth
 
 That means the repo currently has three separate truths:
 
@@ -57,7 +57,7 @@ These are referenced directly by app shell, SEO config, or the press kit:
 
 ### Homepage hero variants in active use
 
-[pages/index.vue](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/pages/index.vue) actively references:
+[pages/index.vue](../../pages/index.vue) actively references:
 
 - `/img/avefi_nodes-hero-480.webp`
 - `/img/avefi_nodes-hero-720.webp`
@@ -66,7 +66,7 @@ These are referenced directly by app shell, SEO config, or the press kit:
 
 ### Homepage carousel card variants in active use
 
-[pages/index.vue](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/pages/index.vue) uses:
+[pages/index.vue](../../pages/index.vue) uses:
 
 - base image: `/img/<name>.webp`
 - responsive widths: `240`, `320`, `360`, `480`, `720`
@@ -81,7 +81,7 @@ The `Bundesarchiv_Bild_Leipzig_Capitol_Nacht` card is commented out, and the `Sc
 
 ### Video poster variants in active use
 
-[components/home/HomeVideoSection.vue](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/components/home/HomeVideoSection.vue) uses:
+[components/home/HomeVideoSection.vue](../../components/home/HomeVideoSection.vue) uses:
 
 - `/img/avefi_vid_poster-360.webp`
 - `/img/avefi_vid_poster-540.webp`
@@ -99,7 +99,7 @@ Partners:
 - `/img/logo_mcdci.webp`
 - `/img/gwdg_logo.min.svg`
 
-Issuers via [data/top-issuers.json](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/data/top-issuers.json) and [data/issuer-images.json](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/data/issuer-images.json):
+Issuers via [data/top-issuers.json](../../data/top-issuers.json) and [data/issuer-images.json](../../data/issuer-images.json):
 
 - `/img/logo_hdf.webp`
 - `/img/logo_fmd.webp`
@@ -111,7 +111,7 @@ Issuers via [data/top-issuers.json](/c:/Users/StretzS/projects/avefi-frontend-de
 
 ### 1. Responsive card widths drifted from the generator
 
-[pages/index.vue](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/pages/index.vue) asks for `240/320/360/480/720`, but the generator default is `240/320/480/720/1024`.
+[pages/index.vue](../../pages/index.vue) asks for `240/320/360/480/720`, but the generator default is `240/320/480/720/1024`.
 
 Observed result in `public/img`:
 
@@ -244,7 +244,7 @@ The real removable total is lower than the full `avefi_nodes-*` family number be
 
 ### 1. One shared manifest now exists
 
-The repository now uses [scripts/image-manifest.mjs](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/scripts/image-manifest.mjs).
+The repository now uses [scripts/image-manifest.mjs](../../scripts/image-manifest.mjs).
 
 That manifest describes:
 
@@ -289,11 +289,11 @@ There are also package-level wrappers:
 
 ### 5. The metadata report now consumes the same manifest
 
-[scripts/report-image-metadata.mjs](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/scripts/report-image-metadata.mjs) no longer keeps its own hardcoded target list. It now reports the manifest-driven sources and outputs plus key runtime image assets.
+[scripts/report-image-metadata.mjs](../../scripts/report-image-metadata.mjs) no longer keeps its own hardcoded target list. It now reports the manifest-driven sources and outputs plus key runtime image assets.
 
 ### 6. Issuer/logo generation is now limited to real consumers
 
-The current issuer-logo logic scans every `.webp` entry in [data/issuer-images.json](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/data/issuer-images.json) and rewrites outputs whether or not the repo still needs alternate derivatives.
+The current issuer-logo logic scans every `.webp` entry in [data/issuer-images.json](../../data/issuer-images.json) and rewrites outputs whether or not the repo still needs alternate derivatives.
 
 The current model is:
 
@@ -313,7 +313,7 @@ That would catch both missing outputs and dead files before they pile up.
 
 ## Remaining follow-up
 
-1. Align homepage card widths with the manifest from normal app code instead of duplicating them in [pages/index.vue](/c:/Users/StretzS/projects/avefi-frontend-dev-gitlab/frontend/pages/index.vue).
+1. Align homepage card widths with the manifest from normal app code instead of duplicating them in [pages/index.vue](../../pages/index.vue).
 2. Add a small runtime-reference audit so unmanaged orphaned files are detected automatically too.
 3. Re-evaluate the remaining validate-before-delete singletons after checking for off-repo use.
 

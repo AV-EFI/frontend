@@ -7,10 +7,14 @@ This is a Nuxt 4 SSR application with a Nitro server. It combines:
 - a public AVefi portal (`/`, `/search`, `/res`, `/press`, `/vocab`, `/faq`)
 - legacy or internal tools under `/protected/*`
 - ad hoc admin tooling under `/admin/*`
-- a proof-of-concept graph/chat explorer under `/explorer-poc`
+- an explorer proof of concept under `/explorer-poc`
 - Nitro server endpoints for Elasticsearch, CMS-style metadata helpers, mail, logging, and POC APIs
 
 The app is not purely frontend. It acts as both UI and a small application server.
+
+## Overview diagrams
+
+See the [root README](../../README.md#architecture-overview) for the runtime and release diagrams.
 
 ## Runtime layers
 
@@ -64,7 +68,7 @@ The component tree is organized by feature family rather than by page:
 - `components/views/`: detail-view renderers for work/manifestation/item structures
 - `components/detail/`: smaller detail-view building blocks
 - `components/home/`: landing-page-only sections
-- `components/poc/`: graph explorer UI
+- `components/explorer/`: explorer proof of concept UI
 - `components/micro/`: very small display helpers
 
 The main active public flow is:
@@ -79,7 +83,7 @@ Pinia stores are used for:
 - favourites
 - locale
 - search parameter persistence
-- POC explorer state
+- explorer state
 
 There is still a leftover Vuex-style file in `stores/index.ts`, which suggests the repo has migrated state management but not fully cleaned up.
 
@@ -87,7 +91,7 @@ There is still a leftover Vuex-style file in `stores/index.ts`, which suggests t
 
 Key plugins:
 
-- `01_vue3-toastify.ts`: lazy toast loading
+- `vue3-toastify.ts`: lazy toast loading
 - `formkit-loader.ts`: lazy FormKit install
 - `matomo.client.ts`: consent-aware Matomo boot
 - `comparisonPlugin.ts`: compare/favourites actions via plugin injection
@@ -109,7 +113,6 @@ Examples:
 - search UI goes through Searchkit config and the AVEFI backend search endpoint `/rest/v1/frontend/search`
 - `/res/[prefix]/[id]` fetches directly from public `elasticApiBase`
 - vocab, normdata, CMS tooltip pages use Nitro endpoints under `/api/*`
-- POC explorer uses Nitro handlers in `/api/poc/*`
 
 This inconsistency is one of the main architectural problems. There is no single server boundary for external systems.
 
@@ -123,11 +126,10 @@ Important search-path boundary:
 
 Nitro server concerns are split into these groups:
 
-- `server/api/elastic/*`: search, suggest, detail lookup, vocab/normdata helpers
+- `server/api/elastic/*`: suggestions, fallbacks, dashboard statistics and normdata helpers (search itself goes to the backend)
 - `server/api/cms/*`: model tree, hints, tooltip CRUD, decoration helpers
 - `server/api/mail/*`: contact form and SMTP smoke/check helpers
 - `server/api/log/*`: client error ingestion
-- `server/api/poc/*`: graph explorer and chat support
 - `server/api/film-related-materials/*`, `server/api/press-kit.zip.get.ts`, and `server/api/top-issuers.get.ts`: public helper endpoints for detail, press, and homepage data
 - `server/middleware/*`: bot/indexing/rate-limit policy and 404 shaping
 - `server/utils/*`: ES wrapper, schema field metadata, path mapping, file-backed stores
