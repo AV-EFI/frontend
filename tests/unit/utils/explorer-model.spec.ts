@@ -118,9 +118,12 @@ describe('explorer field terms', () => {
 });
 
 describe('explorer texts', () => {
-  const faq = (locale: { faq: { sections: { definitions: { content: unknown } } } }) => (locale.faq.sections.definitions.content as string[])
-    .join(' ')
-    .replace(/<[^>]+>/g, '');
+  // Repeats until nothing changes, so that no tag can re-form from the pieces of a removed one.
+  const withoutTags = (html: string): string => {
+    const stripped = html.replace(/<[^>]*>/g, '');
+    return stripped === html ? html : withoutTags(stripped);
+  };
+  const faq = (locale: { faq: { sections: { definitions: { content: unknown } } } }) => withoutTags((locale.faq.sections.definitions.content as string[]).join(' '));
   const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
   test('quote the definitions of the FAQ word for word', () => {
