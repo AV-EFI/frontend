@@ -135,6 +135,8 @@ async function runRefinementRequestFlow(page: Page, path: string) {
   await expect(removeLink).toBeVisible({ timeout: 10_000 });
   await removeLink.click({ force: true });
   await expect.poll(filteredInUrl).toBe(false);
+  // The URL changes before the facet list has re-rendered.
+  await expect(firstFacetCheckbox).not.toBeChecked();
 
   await firstFacetCheckbox.check({ force: true });
   await expect.poll(filteredInUrl).toBe(true);
